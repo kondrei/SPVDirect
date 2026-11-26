@@ -1,0 +1,41 @@
+name: spvdirect
+
+services:
+  migrate:
+    image: spvdirect-api
+    pull_policy: never
+    env_file: backend/.env.production
+    command: ["node", "node_modules/typeorm/cli.js", "migration:run", "-d", "dist/database/data-source.js"]
+    restart: "no"
+
+  api:
+    build: backend
+    image: spvdirect-api
+    env_file: backend/.env.production
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    build:
+      context: frontend
+      args:
+        VITE_API_URL: https://api.spvdirect.${DOMAIN:?set DOMAIN in .env}
+        VITE_RECAPTCHA_SITE_KEY: ${VITE_RECAPTCHA_SITE_KEY:?set VITE_RECAPTCHA_SITE_KEY in .env}
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

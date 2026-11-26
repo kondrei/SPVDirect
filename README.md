@@ -225,7 +225,7 @@ The schema is managed by TypeORM migrations in `backend/src/database/migrations`
 - A Supabase project (free tier is fine).
 - An ANAF developer registration: anaf.ro → Servicii Online → Înregistrare utilizatori → **Dezvoltatori aplicații**. Then in SPV → **Editare profil Oauth**:
   - Add an application with the services E-Factura and E-Transport.
-  - Set **Callback URL** to `https://localhost:3000/anaf/callback` (it must match `ANAF_REDIRECT_URI` exactly). Add the production URL later as Callback URL 2.
+  - Set **Callback URL** to `https://localhost:3000/anaf/callback` (it must match `ANAF_REDIRECT_URI` exactly). Add the production URL, `https://api.spvdirect.<domain>/anaf/callback`, as Callback URL 2.
   - Copy the Client ID and Client Secret.
 
 ### Setup

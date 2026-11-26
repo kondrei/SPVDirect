@@ -34,7 +34,7 @@ jobs:
 
             Review this pull request as the independent reviewer described in
             .claude/agents/spv-reviewer.md: follow its scope, lenses and severities,
-            reading the diff with `git diff BASE...HEAD` and the CLAUDE.md of every
+            reading the diff with `git diff BASE...HEAD` and the AGENTS.md of every
             backend module it touches.
 
             Also apply, in full, the checks of:

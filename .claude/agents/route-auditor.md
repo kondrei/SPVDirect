@@ -11,11 +11,11 @@ You audit SPVDirect's HTTP surface route by route. Each route must be protected 
 - "All routes": every `*.controller.ts` under `backend/src`.
 - When the diff changes a guard, a `Parse*Pipe`, a throttle constant, `app.setup.ts` or `SessionCookieService`, the routes in scope are every route that uses it.
 
-Read first: root `CLAUDE.md` (sections "Two separate auth systems" and "API hardening") and the `CLAUDE.md` of each module whose controllers are in scope. Read `common/constants.ts` for the throttle constants.
+Read first: root `AGENTS.md` (sections "Two separate auth systems" and "API hardening") and the `AGENTS.md` of each module whose controllers are in scope. Read `common/constants.ts` for the throttle constants.
 
 ## Checks
 For each route in scope, with `file:line`:
-1. **Public or protected.** A public route is on the list in root `CLAUDE.md` → "API hardening". Every other route has `JwtAuthGuard`, and under `/accountants/:accountantId` also `AccountantParamGuard`.
+1. **Public or protected.** A public route is on the list in root `AGENTS.md` → "API hardening". Every other route has `JwtAuthGuard`, and under `/accountants/:accountantId` also `AccountantParamGuard`.
 2. **Ownership.** The handler passes `accountantId` down, and the service or repository method it calls filters by it (follow the call to the query). A route that loads a company, invoice, connection or message by id without the accountant condition is a security finding.
 3. **Throttle.** A route that calls ANAF, sends email, takes credentials, accepts a guessable token or exports data has the matching `@Throttle(...)` constant.
 4. **Input.** Every path param has its `Parse*Pipe` (`ParseIdPipe`, `ParseCuiPipe`, `ParseAnafIdPipe`, `ParseLinkTokenPipe`, ...). Bodies and query strings use a DTO with class-validator decorators on every field, and no validation happens by hand in the controller.

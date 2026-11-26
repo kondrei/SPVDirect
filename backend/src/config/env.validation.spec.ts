@@ -19,6 +19,43 @@ function validate(env: Record<string, unknown>) {
   return envValidationSchema.validate(env);
 }
 
+describe('envValidationSchema: public URLs', () => {
+  it.each(['API_URL', 'FRONTEND_URL'])(
+    'rejects a trailing slash on %s',
+    (key) => {
+      expect(
+        validate({ ...base, [key]: 'https://api.spvdirect.example.ro/' }).error
+          ?.message,
+      ).toMatch(key);
+    },
+  );
+
+  it('accepts the two-host production layout', () => {
+    expect(
+      validate({
+        ...base,
+        API_URL: 'https://api.spvdirect.example.ro',
+        FRONTEND_URL: 'https://spvdirect.example.ro',
+        ANAF_REDIRECT_URI: 'https://api.spvdirect.example.ro/anaf/callback',
+      }).error,
+    ).toBeUndefined();
+  });
+
+  it.each([
+    'https://spvdirect.example.ro/anaf/callback',
+    'https://api.spvdirect.example.ro/api/anaf/callback',
+    'https://api.spvdirect.example.ro/anaf/callback/',
+  ])('rejects ANAF_REDIRECT_URI %s, which is not API_URL + /anaf/callback', (uri) => {
+    expect(
+      validate({
+        ...base,
+        API_URL: 'https://api.spvdirect.example.ro',
+        ANAF_REDIRECT_URI: uri,
+      }).error?.message,
+    ).toMatch('ANAF_REDIRECT_URI');
+  });
+});
+
 describe('envValidationSchema: logging', () => {
   it('defaults LOG_LEVEL to info', () => {
     expect(validate(base).value.LOG_LEVEL).toBe('info');

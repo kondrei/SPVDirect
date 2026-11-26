@@ -12,7 +12,7 @@ Run this after **every** code change in this repo, before saying the work is don
 2. Review each changed file for:
    - **Correctness:** logic errors, edge cases, null/undefined, async mistakes (missing `await`, unhandled promises), race conditions.
    - **Security:** secrets or ANAF tokens in logs or responses; ownership checks (`accountantId`) on every query; input validation with DTOs and class-validator; no injected HTML without `escapeHtml`.
-   - **ANAF rules from CLAUDE.md:** Basic auth, `token_content_type=jwt`, save both tokens on refresh, 60 s cooldown, all api.anaf.ro calls go through `AnafApiService.request()`.
+   - **ANAF rules from AGENTS.md:** Basic auth, `token_content_type=jwt`, save both tokens on refresh, 60 s cooldown, all api.anaf.ro calls go through `AnafApiService.request()`.
    - **Project conventions:** `.js` import suffixes, migrations for schema changes (registered in `migrations/index.ts`), env vars added to Joi + `Env` + `.env.example`, value sets as enums with no raw literals (`value-sets` skill).
    - **Simplicity:** dead code, duplication, anything that doesn't match the surrounding style.
 3. Fix every real finding.
@@ -30,8 +30,8 @@ Run this after **every** code change in this repo, before saying the work is don
    | `ui-reviewer` | touches a `.tsx` or `.css` file under `frontend/src` (other than `*.test.tsx`), `frontend/src/api/hooks/` or `frontend/src/api/enums.ts` |
    | `test-gap-hunter` | changes logic in `backend/src` or `frontend/src` source files (not only specs, DTOs, enums, constants, copy, styles or docs) |
 
-   A change only to files outside `backend/src` and `frontend/src` (docs, `CLAUDE.md`, `.claude/`, `.github/`, `*.json`, `.env.example`) runs `spv-reviewer` alone.
-2. Dispatch the picked read-only reviewers (everyone except `test-gap-hunter`) **in parallel**, in one message (Agent tool, `subagent_type` = the reviewer's name). They start with fresh context and read the diff themselves, so each prompt says only what the change is for (one or two sentences: the intent, not your reasoning about why it is correct), the base to diff against when the work has commits, and, for `spv-reviewer`, which specialists run alongside it.
+   A change only to files outside `backend/src` and `frontend/src` (docs, `AGENTS.md`, `CLAUDE.md`, `.agents/`, `.claude/`, `.github/`, `*.json`, `.env.example`) runs `spv-reviewer` alone.
+2. Dispatch the picked read-only reviewers (everyone except `test-gap-hunter`) **in parallel**, in one turn, using your harness's subagent mechanism (in Antigravity: read `.claude/agents/<name>.md`, register with `define_subagent`, and launch with `invoke_subagent`; in Claude Code: `Agent` tool with `subagent_type` = the reviewer's name; in GitHub Copilot / VS Code: invoke the matching custom agent). They start with fresh context and read the diff themselves, so each prompt says only what the change is for (one or two sentences: the intent, not your reasoning about why it is correct), the base to diff against when the work has commits, and, for `spv-reviewer`, which specialists run alongside it.
 3. Only after all of them have returned, dispatch `test-gap-hunter` **alone**, with the session scratchpad directory in its prompt. It edits source files while it works, so nothing else may read or test the tree at the same time. When it returns, run `sha256sum -c <its dir>/files.sha` from the repo root yourself. If a line is not `OK`, copy that file back from `<its dir>/snap/` before going on.
 4. Handle every finding: fix it, or answer it with the concrete reason it is wrong for this code. A finding is never dropped silently. A **test-gap** finding is fixed by adding the test it describes.
 5. When you fixed **bug**, **security**, **privacy**, **data-loss**, **downtime** or **limit** findings, dispatch the reviewer that raised them once more on the new diff.
@@ -58,4 +58,4 @@ End with a short summary:
 - the tests added or changed
 - the exact results of test, lint and build (pass counts, or the failures)
 
-A Stop hook (`.claude/hooks/verify-changes.sh`) also runs, on uncommitted changes, the backend tests and `npm run lint`, the frontend tests, `npm run typecheck` and `npm run lint`, and the SonarJS lint on the changed files. CI (`.github/workflows/ci.yml`) runs every check, including the migrations on an empty Postgres, on each push and pull request.
+A Stop hook (`scripts/verify-changes.mjs`, wired via `.agents/hooks.json` and `.claude/settings.json`) also runs, on uncommitted changes, the backend tests and `npm run lint`, the frontend tests, `npm run typecheck` and `npm run lint`, and the SonarJS lint on the changed files. CI (`.github/workflows/ci.yml`) runs every check, including the migrations on an empty Postgres, on each push and pull request.

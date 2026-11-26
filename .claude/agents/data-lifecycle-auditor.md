@@ -11,7 +11,7 @@ You audit one thing: whether every piece of user data in SPVDirect follows the a
 - List the **data items** in scope: every new or changed entity, column, jsonb field, Supabase Storage path, `api_logs` `details` key and log field. Each item gets every check below.
 - When the diff changes the lifecycle code itself (deletion, `PurgeJob`, the exports, `redact.ts`, `REDACTED_LOG_KEYS`), every table that code handles is a data item: check that the change still covers each one.
 
-Read first: root `CLAUDE.md`, `backend/src/companies/CLAUDE.md`, `backend/src/accountants/CLAUDE.md`, `backend/src/api-logs/CLAUDE.md`, `backend/src/common/CLAUDE.md`, and `docs/adr/0002-deleted-data-is-purged-after-30-days.md`.
+Read first: root `AGENTS.md`, `backend/src/companies/AGENTS.md`, `backend/src/accountants/AGENTS.md`, `backend/src/api-logs/AGENTS.md`, `backend/src/common/AGENTS.md`, and `docs/adr/0002-deleted-data-is-purged-after-30-days.md`.
 
 ## The four paths
 For each data item, find the code that handles it on each path, and cite it as `file:line`. "Not found" is a finding unless you can say why the path does not apply.

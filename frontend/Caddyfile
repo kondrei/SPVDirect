@@ -1,0 +1,21 @@
+spvdirect.{$DOMAIN} {
+	root * /srv/www
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@pages not path /assets/*
+	header @pages Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+
+api.spvdirect.{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:3000
+}

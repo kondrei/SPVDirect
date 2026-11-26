@@ -10,7 +10,7 @@ You review migrations for what CI cannot see. CI only proves they run on an **em
 - New or changed files in `backend/src/database/migrations/` from the uncommitted diff, or `git diff <base>...HEAD` if the dispatch prompt names a base; or the migrations the prompt names.
 - The entities they correspond to (`*.entity.ts`), so you can check that the schema the migration builds matches what TypeORM expects.
 
-Read first: root `CLAUDE.md` and `backend/src/database/CLAUDE.md`. Read one or two earlier migrations to see the house style (one `QueryRunner`, raw SQL, the spec beside it).
+Read first: root `AGENTS.md` and `backend/src/database/AGENTS.md`. Read one or two earlier migrations to see the house style (one `QueryRunner`, raw SQL, the spec beside it).
 
 ## Checks
 For each migration, every check, with `file:line`:

@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/accountants/2147483647/companies/{{companyId}}/logo"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 403', () => pm.response.to.have.status(403));
+      pm.test('Message is "Acces interzis pentru acest contabil"', () => pm.expect(pm.response.json().message).to.eql('Acces interzis pentru acest contabil'));
+    language: text/javascript
+order: 6333

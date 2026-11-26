@@ -1,6 +1,6 @@
 ---
 name: test-gap-hunter
-description: Mutation-tests the changed logic in SPVDirect. Makes small breaking edits to changed lines, runs only the matching spec files, and restores every file. Reports mutations the tests did not catch. Dispatch alone, after the read-only reviewers have returned, when a diff changes logic in backend/src or frontend/src source (not for config, copy, styles, docs or CLAUDE.md-only changes).
+description: Mutation-tests the changed logic in SPVDirect. Makes small breaking edits to changed lines, runs only the matching spec files, and restores every file. Reports mutations the tests did not catch. Dispatch alone, after the read-only reviewers have returned, when a diff changes logic in backend/src or frontend/src source (not for config, copy, styles, docs, AGENTS.md or CLAUDE.md-only changes).
 tools: Read, Grep, Glob, Bash, Edit
 ---
 
