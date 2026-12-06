@@ -29,7 +29,7 @@ Every page lives under `/accountants/:accountantId/` (e.g. `/accountants/1/compa
 
 Authorization links, including the page the certificate holder opens, are served by the backend (`GET /anaf/authorize/:token`) and don't touch this app.
 
-**Production:** set `VITE_API_URL` to the API's URL and serve the app on the same site as the API. The session cookie is `SameSite=Lax`, so a different site would not receive it.
+**Production:** Caddy (`Caddyfile`) serves the app on `spvdirect.<domain>` and proxies `api.spvdirect.<domain>` to the backend, so the image is built with `VITE_API_URL=https://api.spvdirect.<domain>`. The two hosts are the same site (use a domain you own), so the `SameSite=Lax` session cookie (host-only on the API host) is sent with every `fetch`. Everything that sets or reads a backend cookie, the ANAF connect link and callback included, must go to the API host. Read API responses with `fetch` (`api()`, `downloadFile`, blob URLs): the API answers `Cross-Origin-Resource-Policy: same-origin`, so an `<img>`, `<iframe>` or `<embed>` pointing at it is blocked. The company logo is the one route that allows `same-site`.
 
 ## Commands
 

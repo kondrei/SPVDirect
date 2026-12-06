@@ -1,0 +1,11 @@
+{
+  "verify-changes": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../scripts/verify-changes.mjs --mode=antigravity",
+        "timeout": 600
+      }
+    ]
+  }
+}

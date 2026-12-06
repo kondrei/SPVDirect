@@ -308,6 +308,63 @@
           }
         },
         {
+          "name": "Registration approval - malformed token (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Message is \"Linkul nu este valid.\"', () => pm.expect(pm.response.json().message).to.eql('Linkul nu este valid.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/registrations/not-a-token/approve"
+          }
+        },
+        {
+          "name": "Registration approval - unknown token (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Says the request does not exist', () => pm.expect(pm.response.text()).to.include('Cererea nu există sau a fost deja aprobată ori respinsă.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/registrations/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/approve"
+          }
+        },
+        {
+          "name": "Registration approval POST - unknown token (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Says the request does not exist', () => pm.expect(pm.response.text()).to.include('Cererea nu există sau a fost deja aprobată ori respinsă.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/registrations/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/approve"
+          }
+        },
+        {
           "name": "Login MFA - no pending login (401)",
           "event": [
             {
@@ -1027,6 +1084,48 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647"
+          }
+        },
+        {
+          "name": "Company logo - other accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Message is \"Acces interzis pentru acest contabil\"', () => pm.expect(pm.response.json().message).to.eql('Acces interzis pentru acest contabil'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/companies/{{companyId}}/logo"
+          }
+        },
+        {
+          "name": "Company logo - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const errorMessage = () => {",
+                  "  const m = pm.response.json().message;",
+                  "  return Array.isArray(m) ? m.join(' | ') : m;",
+                  "};",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Message is \"Firma nu a fost găsită\"', () => pm.expect(errorMessage()).to.eql('Firma nu a fost găsită'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647/logo"
           }
         },
         {

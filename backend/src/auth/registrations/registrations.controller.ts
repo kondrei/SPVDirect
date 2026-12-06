@@ -91,14 +91,13 @@ export class RegistrationsController {
     const pending = await this.registrationsService.findPending(token);
     if (!pending) return send(res, 404, 'Link invalid', INVALID);
     const c = CONFIRM[decision];
-    const action = `/auth/registrations/${encodeURIComponent(token)}/${decision}`;
     return res.type('html').send(
       renderPage(
         c.title,
         `<h1>${escapeHtml(c.title)}</h1>
 <p>${describe(pending)} a cerut un cont SPVDirect pe ${escapeHtml(pending.createdAt.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' }))}.</p>
 <p class="muted">${escapeHtml(c.note)}</p>
-<form method="post" action="${escapeHtml(action)}">
+<form method="post">
   <button type="submit" class="btn${decision === RegistrationDecision.Reject ? ' btn-danger' : ''}">${escapeHtml(c.button)}</button>
 </form>`,
       ),

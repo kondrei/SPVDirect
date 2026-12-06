@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/registrations/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/approve"
+method: POST
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 404', () => pm.response.to.have.status(404));
+      pm.test('Says the request does not exist', () => pm.expect(pm.response.text()).to.include('Cererea nu există sau a fost deja aprobată ori respinsă.'));
+    language: text/javascript
+order: 5750

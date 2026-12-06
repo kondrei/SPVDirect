@@ -151,3 +151,31 @@ describe('AnafOAuthController.callback with a link state cookie from before inte
     expect(res.send.mock.calls[0][0]).toContain('Sesiune expirată');
   });
 });
+
+describe('AnafOAuthController.linkLanding', () => {
+  it('links the start button to the absolute start route on API_URL', async () => {
+    const links = {
+      findByToken: vi.fn().mockResolvedValue({
+        ok: true,
+        link: { expiresAt: new Date('2026-11-16T10:00:00Z') },
+        company: { name: 'Firma <SRL>', cui: '123' },
+      }),
+    };
+    const controller = new AnafOAuthController(
+      {} as AnafAuthorizationService,
+      links as unknown as AuthorizationLinksService,
+      jwt,
+      new ConfigService({ API_URL: 'https://api.spvdirect.example.ro' }),
+    );
+    const res = {
+      type: vi.fn().mockReturnThis(),
+      send: vi.fn().mockReturnThis(),
+    };
+    await controller.linkLanding('tok', res as unknown as Response);
+    const html = res.send.mock.calls[0][0] as string;
+    expect(html).toContain(
+      '<a class="btn" href="https://api.spvdirect.example.ro/anaf/authorize/tok/start">',
+    );
+    expect(html).toContain('Firma &lt;SRL&gt;');
+  });
+});

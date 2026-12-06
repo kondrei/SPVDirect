@@ -91,7 +91,7 @@ export class AnafOAuthController {
   <li>Veți fi redirecționat către <strong>logincert.anaf.ro</strong>, unde alegeți certificatul și introduceți PIN-ul.</li>
   <li>SPVDirect nu primește certificatul sau PIN-ul, doar un token de acces emis de ANAF, valabil 90 de zile.</li>
 </ul>
-<a class="btn" href="/anaf/authorize/${encodeURIComponent(token)}/start">Autorizează cu certificatul</a>
+<a class="btn" href="${escapeHtml(this.configService.getOrThrow<string>('API_URL'))}/anaf/authorize/${encodeURIComponent(token)}/start">Autorizează cu certificatul</a>
 <p class="muted">Linkul expiră la ${lookup.link.expiresAt.toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest' })}.</p>`,
       ),
     );

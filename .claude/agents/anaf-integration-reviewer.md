@@ -10,7 +10,7 @@ You review integrations with ANAF. ANAF punishes mistakes late: a missed busines
 - The uncommitted diff, or `git diff <base>...HEAD` if the dispatch prompt names a base; or the files or feature the prompt names.
 - Every changed function that builds, sends or interprets an ANAF request, and the callers that act on its result.
 
-Read first: root `CLAUDE.md`, `backend/src/anaf/CLAUDE.md`, and `backend/src/efactura/CLAUDE.md` (its patterns are the reference for new ANAF features, e-Transport included).
+Read first: root `AGENTS.md`, `backend/src/anaf/AGENTS.md`, and `backend/src/efactura/AGENTS.md` (its patterns are the reference for new ANAF features, e-Transport included).
 
 ## Checks
 With `file:line` for each:

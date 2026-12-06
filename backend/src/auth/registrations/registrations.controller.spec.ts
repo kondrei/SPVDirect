@@ -39,9 +39,8 @@ describe('RegistrationsController', () => {
     const { controller, registrations, res, html } = setup();
     await controller.confirmApprove('tok', res);
     expect(registrations.approve).not.toHaveBeenCalled();
-    expect(html()).toContain(
-      '<form method="post" action="/auth/registrations/tok/approve">',
-    );
+    expect(html()).toContain('<form method="post">');
+    expect(html()).not.toContain('action=');
     expect(html()).toContain('&lt;script&gt;');
     expect(html()).not.toContain('<script>');
   });
@@ -50,7 +49,7 @@ describe('RegistrationsController', () => {
     const { controller, registrations, res, html } = setup();
     await controller.confirmReject('tok', res);
     expect(registrations.reject).not.toHaveBeenCalled();
-    expect(html()).toContain('action="/auth/registrations/tok/reject"');
+    expect(html()).toContain('<form method="post">');
     expect(html()).toContain('btn btn-danger');
   });
 

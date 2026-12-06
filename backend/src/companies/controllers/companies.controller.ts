@@ -129,6 +129,7 @@ export class CompaniesController {
 
   @Get(':id/logo')
   @Header('Cache-Control', 'private, no-cache')
+  @Header('Cross-Origin-Resource-Policy', 'same-site')
   async logo(
     @Param('accountantId', ParseIdPipe) accountantId: number,
     @Param('id', ParseIdPipe) id: number,

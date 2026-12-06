@@ -10,8 +10,11 @@ export const envValidationSchema = Joi.object({
   LOG_LEVEL: Joi.string()
     .valid(...Object.values(LogLevel))
     .default(LogLevel.Info),
-  API_URL: Joi.string().uri().required(),
-  FRONTEND_URL: Joi.string().uri().required(),
+  API_URL: Joi.string().uri().pattern(/[^/]$/, 'no trailing slash').required(),
+  FRONTEND_URL: Joi.string()
+    .uri()
+    .pattern(/[^/]$/, 'no trailing slash')
+    .required(),
 
   DATABASE_URL: Joi.string()
     .uri({ scheme: ['postgres', 'postgresql'] })
@@ -87,6 +90,13 @@ export const envValidationSchema = Joi.object({
   HTTPS_CERT_FILE: Joi.string(),
 })
   .and('HTTPS_KEY_FILE', 'HTTPS_CERT_FILE')
+  .custom((env: Record<string, unknown>, helpers) => {
+    const callback = `${String(env.API_URL)}/anaf/callback`;
+    if (env.ANAF_REDIRECT_URI === callback) return env;
+    return helpers.message({
+      custom: `"ANAF_REDIRECT_URI" must be ${callback}, on the API_URL host, so the OAuth state cookie reaches the callback`,
+    });
+  })
   .custom((env: Record<string, unknown>, helpers) => {
     const mode = ['SPV_STORAGE', 'EFACTURA_STORAGE'].find(
       (name) => env[name] === FileStorage.Supabase,

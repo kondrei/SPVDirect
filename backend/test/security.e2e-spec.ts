@@ -64,6 +64,7 @@ describe('API security (e2e)', () => {
     const res = await request(app.getHttpServer()).get('/health').expect(200);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(res.headers['cross-origin-resource-policy']).toBe('same-origin');
     expect(res.headers['content-security-policy']).toContain(
       "default-src 'self'",
     );
