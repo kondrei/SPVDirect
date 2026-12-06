@@ -104,17 +104,18 @@ jobs:
       - run: npm run lint
       - run: npm run lint:sonar
       - run: npm run build
-deploy:
+
+  deploy:
     needs: [backend, migrations, frontend]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04-arm       
+    runs-on: ubuntu-24.04-arm
     environment: production
     permissions:
       contents: read
-      id-token: write               
+      id-token: write
     concurrency:
       group: deploy-production
-      cancel-in-progress: false    
+      cancel-in-progress: false
     env:
       AWS_REGION: eu-central-1
     steps:
