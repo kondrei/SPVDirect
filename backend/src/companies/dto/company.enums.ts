@@ -19,5 +19,8 @@ export enum CompanyExportFile {
   EfacturaArchiveFolder = 'efactura-arhiva',
   Spv = 'spv',
   Logo = 'logo',
+  FiscalProfile = 'vector-fiscal.json',
+  ObligationCompletions = 'obligatii-indeplinite.json',
+  NotificationDeliveries = 'notificari-fiscale.json',
   Errors = 'erori.txt',
 }

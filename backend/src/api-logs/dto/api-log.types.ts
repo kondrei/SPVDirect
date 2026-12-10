@@ -79,6 +79,19 @@ export interface SpvSyncCounts {
   failed: number;
 }
 
+export interface FiscalCalendarNotifyCounts {
+  accountants: number;
+  snsSent: number;
+  clientEmailsSent: number;
+  failed: number;
+}
+
+export interface FiscalCalendarSyncCounts {
+  year: number;
+  verified: number;
+  failed: number;
+}
+
 export interface ActivityFilter {
   companyId?: number;
   action?: ActivityAction;

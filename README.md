@@ -46,6 +46,8 @@ Some work runs on its own, on a fixed schedule (Romania time, Europe/Bucharest).
 | e-Factura archive sync (`EfacturaArchiveSyncJob`) | Monday, Wednesday and Friday at 07:00 | Imports the invoices from the last 60 days into **Arhivă e-Factura** for every company that has a certificate, so nothing is lost when ANAF deletes them. Off by default; turn it on with `EFACTURA_ARCHIVE_SYNC=true` |
 | Account approval reminder (`AdminApprovalRetryJob`) | Every day at 08:00 | Sends the approve/reject email to the administrator again for sign-up requests whose first email failed |
 | Purge of deleted data (`PurgeJob`) | The 1st of every month at 03:00 | Erases for good the companies and accounts deleted more than 30 days ago, with their invoices, e-Factura files, SPV messages and stored PDFs. Any ANAF certificate still connected to a purged account is revoked first |
+| Fiscal calendar notifications (`FiscalCalendarNotifyJob`) | Every day at 08:00 | Checks upcoming fiscal deadlines against each accountant's lead days (`7, 3, 1` by default), sends 1 grouped email digest per accountant over AWS SNS, and optionally emails opted-in client companies via SMTP. Off by default; turn on with `FISCAL_NOTIFICATIONS_ENABLED=true` |
+| Fiscal calendar sync (`FiscalCalendarSyncJob`) | The 1st of every month at 06:00 | Downloads ANAF's published static HTML fiscal calendar and refreshes official shifted deadline overrides (`fiscal_calendar_overrides`). Off by default; turn on with `FISCAL_CALENDAR_SYNC_ENABLED=true` |
 | SPV inbox sync (`SpvSyncJob`) | Monday, Wednesday and Friday at 03:00 (when enabled) | Would pull SPV messages and their PDFs from ANAF. **Not active:** ANAF does not accept application access to the SPV inbox yet (see `docs/adr/0001-no-spv-inbox-over-oauth.md`), so the job is not registered |
 
 ---
@@ -194,6 +196,18 @@ Your certificate and PIN are only ever used on ANAF's own login page. Everything
 | POST | `/accountants/:accountantId/invoices/:id/store` | session | Save the PDF to Supabase Storage |
 | POST | `/accountants/:accountantId/invoices/:id/send` | session | Email the PDF: `{ "to"?: "..." }`, defaults to the buyer's email |
 | POST | `/accountants/:accountantId/anaf/connections/:id/spv/requests` | session | SPV `cerere`: request a document or report. Body `{ tip, cui, an?, luna?, motiv?, numarInregistrare?, cuiPunctDeLucru? }`; `tip` must be one of ANAF's request types and `motiv` one of its income-certificate reasons, spelled exactly as in MfpAnaf/ClientSPV (`src/anaf/spv/dto/spv-request-types.ts`), otherwise 400; returns `requestId`, which later appears as `requestId` on a message in the list. **Not usable:** SPVWS2 does not accept ANAF OAuth tokens and answers 502 (see docs/adr/0001-no-spv-inbox-over-oauth.md) |
+| GET | `/accountants/:accountantId/fiscal-calendar` | session | Active portfolio deadlines for a month. Query `?year=&month=&companyId=&status=pending\|completed` |
+| GET | `/accountants/:accountantId/fiscal-calendar/upcoming` | session | Summary of pending fiscal deadlines across the next N days (`?days=`, default 7, max 90), used by Panou |
+| POST | `/accountants/:accountantId/fiscal-calendar/obligations/:obligationCode/:dueDate/companies/:companyId/complete` | session | Mark an obligation completed for a company on a due date (stops scheduled reminders for that occurrence) |
+| DELETE | `/accountants/:accountantId/fiscal-calendar/obligations/:obligationCode/:dueDate/companies/:companyId/complete` | session | Reopen a previously completed obligation |
+| GET | `/accountants/:accountantId/companies/:companyId/fiscal-profile` | session | Company's stored or ANAF-inferred fiscal profile (*vector fiscal*) and per-client email reminder flag |
+| PATCH | `/accountants/:accountantId/companies/:companyId/fiscal-profile` | session | Update the company fiscal profile and/or `notifyClientByEmail`; sets `profileConfirmedAt` when confirmed |
+| POST | `/accountants/:accountantId/companies/:companyId/fiscal-profile/refresh-anaf` | session | Refresh RegAgric, RegCult, and latest bilanț hints from public ANAF registries |
+| PATCH | `/accountants/:accountantId/companies/fiscal-profiles/bulk` | session | Bulk-update `incomeTaxRegime`, `vatFilingPeriod`, `payrollPeriod`, `hasIntracommunityOps`, `hasOss`, `hasExcise`, `notifyClientByEmail`, and/or `confirm` across up to 200 owned company ids |
+| GET | `/accountants/:accountantId/notification-settings` | session | Accountant's AWS SNS topic email subscription state (never returns the subscription ARN), lead days, and recent deliveries |
+| PATCH | `/accountants/:accountantId/notification-settings` | session | Enable/disable AWS SNS digest email subscription, `autoNotifyUnconfirmedCompanies`, and reminder `leadDays` |
+| POST | `/accountants/:accountantId/notification-settings/resend-confirmation` | session | Resend the AWS SNS email subscription confirmation message when still pending |
+| POST | `/accountants/:accountantId/notification-settings/test` | session | Publish a test digest notification to the accountant's confirmed AWS SNS subscription |
 
 `AnafApiService.request()` is the single gateway to api.anaf.ro. It handles ownership checks, proactive refresh, retry after a refresh on 401/403, 429 mapping and `api_logs` auditing. The e-Factura module (`src/efactura/`) is built on it; e-Transport will be too.
 
@@ -215,6 +229,11 @@ The schema is managed by TypeORM migrations in `backend/src/database/migrations`
 | `efactura_invoices` | The e-Factura archive: one row per imported ANAF message (unique per company, environment and message among live rows), direction `received`/`sent`, the header read from the XML, the signed ZIP and the cached PDF (bytea or Supabase Storage, `EFACTURA_STORAGE`), `invoice_id` when it is one of our own uploads |
 | `efactura_uploads` | One row per upload to ANAF e-Factura: index, environment it was sent to, status (`sending` while the request is in flight, then `processing`, `ok`, `nok` or `rejected`), download id. A partial unique index allows one `sending`/`processing`/`ok` upload per invoice; a `sending` row older than 5 minutes is treated as an interrupted send and can be taken over |
 | `api_logs` | Audit of every api.anaf.ro call, every VAT-registry lookup (service, endpoint, status, latency) and every email SPVDirect sends: admin approval requests, account approval notices, invoices and archived e-Factura invoices (`service` `SMTP`, with the recipient, subject, attachment names and SMTP reply code, never the body). Also holds the activity log shown on Panou, and SQL queries slower than `DB_SLOW_QUERY_MS` (`service` `DB`, query text without parameters). Every row is also written to the app log (Winston, context `ApiLog`, JSON on stdout in production for CloudWatch Logs; `LOG_LEVEL` sets the level) |
+| `company_fiscal_profiles` | Per-company tax profile (*vector fiscal*: tax regime, VAT/payroll periodicity, intra-EU, OSS, excise, RegAgric/RegCult/bilanț hints), `notify_client_by_email` flag, and `profile_confirmed_at` gate |
+| `accountant_notification_settings` | Accountant AWS SNS Topic email preference (`sns_email_enabled`, `sns_subscription_arn`, never exposed via API), `auto_notify_unconfirmed_companies`, and `lead_days` reminder schedule |
+| `company_obligation_completions` | Per-company filing completion records (`obligation_code`, `due_date`, `completed_at`) so completed occurrences are excluded from scheduled reminders |
+| `fiscal_notification_deliveries` | Deduplication and delivery audit log for grouped AWS SNS portfolio digests (`accountant`) and individual client email reminders (`company`) |
+| `fiscal_calendar_overrides` | ANAF-published calendar date overrides synced from static.anaf.ro, merged over deterministic statutory + Orthodox holiday shifting |
 
 ---
 

@@ -29,6 +29,15 @@ import { SpvMessageRepository } from '../../anaf/spv/repositories/spv-message.re
 import { ApiLogRepository } from '../../api-logs/repositories/api-log.repository.js';
 import { EfacturaInvoiceRepository } from '../../efactura/repositories/efactura-invoice.repository.js';
 import { EfacturaUploadRepository } from '../../efactura/repositories/efactura-upload.repository.js';
+import type { SnsNotificationService } from '../../common/sns/sns-notification.service.js';
+import { AccountantNotificationSettings } from '../../fiscal-calendar/accountant-notification-settings.entity.js';
+import { CompanyFiscalProfile } from '../../fiscal-calendar/company-fiscal-profile.entity.js';
+import { CompanyObligationCompletion } from '../../fiscal-calendar/company-obligation-completion.entity.js';
+import { FiscalNotificationDelivery } from '../../fiscal-calendar/fiscal-notification-delivery.entity.js';
+import { AccountantNotificationSettingsRepository } from '../../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
+import { CompanyFiscalProfileRepository } from '../../fiscal-calendar/repositories/company-fiscal-profile.repository.js';
+import { CompanyObligationCompletionRepository } from '../../fiscal-calendar/repositories/company-obligation-completion.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { InvoiceRepository } from '../../invoices/repositories/invoice.repository.js';
 import { CompanyRepository } from '../repositories/company.repository.js';
 
@@ -38,6 +47,7 @@ function setup({
   sending = false,
   locked = true,
   unlinked = [] as { id: number }[],
+  snsSubscriptionArn = null as string | null,
   stored = {} as Partial<
     Record<'invoices' | 'messages' | 'live' | 'archived', unknown[]>
   >,
@@ -68,7 +78,10 @@ function setup({
       return Promise.resolve({});
     }),
   };
-  const repositories = new Map<unknown, { find: ReturnType<typeof vi.fn> }>([
+  const repositories = new Map<
+    unknown,
+    { find?: ReturnType<typeof vi.fn>; findOneBy?: ReturnType<typeof vi.fn> }
+  >([
     [Invoice, { find: vi.fn().mockResolvedValue(stored.invoices ?? []) }],
     [
       EfacturaInvoice,
@@ -82,6 +95,16 @@ function setup({
             options.withDeleted ? (stored.messages ?? []) : (stored.live ?? []),
           ),
         ),
+      },
+    ],
+    [
+      AccountantNotificationSettings,
+      {
+        findOneBy: vi
+          .fn()
+          .mockResolvedValue(
+            snsSubscriptionArn ? { accountantId: 1, snsSubscriptionArn } : null,
+          ),
       },
     ],
   ]);
@@ -106,6 +129,9 @@ function setup({
   const spvFiles = { remove: vi.fn().mockResolvedValue(undefined) };
   const efacturaFiles = { remove: vi.fn().mockResolvedValue(undefined) };
   const connections = { removeAll: vi.fn().mockResolvedValue([]) };
+  const snsNotificationService = {
+    unsubscribe: vi.fn().mockResolvedValue(undefined),
+  };
   const activity = fakeActivityLogs();
   const service = new CompanyDeletionService(
     dataSource as unknown as DataSource,
@@ -123,6 +149,13 @@ function setup({
     new SpvMessageRepository(lazy(SpvMessage)),
     new AuthorizationLinkRepository(lazy(AuthorizationLink)),
     new ApiLogRepository(lazy(ApiLog)),
+    new CompanyFiscalProfileRepository(lazy(CompanyFiscalProfile)),
+    new CompanyObligationCompletionRepository(lazy(CompanyObligationCompletion)),
+    new FiscalNotificationDeliveryRepository(lazy(FiscalNotificationDelivery)),
+    new AccountantNotificationSettingsRepository(
+      lazy(AccountantNotificationSettings),
+    ),
+    snsNotificationService as unknown as SnsNotificationService,
   );
   return {
     activity,
@@ -136,6 +169,7 @@ function setup({
     spvFiles,
     efacturaFiles,
     connections,
+    snsNotificationService,
     repositories,
   };
 }
@@ -254,6 +288,9 @@ describe('CompanyDeletionService.purge', () => {
       ['delete', Invoice, { companyId: 7, stornoOfInvoiceId: Not(IsNull()) }],
       ['delete', Invoice, { companyId: 7 }],
       ['delete', SpvMessage, { companyId: 7 }],
+      ['delete', CompanyFiscalProfile, { companyId: 7 }],
+      ['delete', CompanyObligationCompletion, { companyId: 7 }],
+      ['delete', FiscalNotificationDelivery, { companyId: 7 }],
       [
         'delete',
         ApiLog,
@@ -314,8 +351,16 @@ describe('CompanyDeletionService.purge', () => {
     expect(spvFiles.remove).toHaveBeenCalledWith(['1/901.pdf']);
   });
 
-  it('purges an account: each of its companies, its other SPV files, then the account row', async () => {
-    const { service, spvFiles, repositories, calls, connections } = setup({
+  it('purges an account: each of its companies, its other SPV files, SNS subscription, then the account row', async () => {
+    const {
+      service,
+      spvFiles,
+      repositories,
+      calls,
+      connections,
+      snsNotificationService,
+    } = setup({
+      snsSubscriptionArn: 'arn:aws:sns:eu-central-1:123:topic:sub-1',
       stored: { messages: [{ id: 2, storagePath: '1/900.pdf' }] },
     });
     const accountantDelete = vi.fn().mockResolvedValue({});
@@ -343,6 +388,10 @@ describe('CompanyDeletionService.purge', () => {
     );
     expect(spvFiles.remove).toHaveBeenLastCalledWith(['1/900.pdf']);
     expect(connections.removeAll).toHaveBeenCalledWith(1);
+    expect(snsNotificationService.unsubscribe).toHaveBeenCalledWith(
+      1,
+      'arn:aws:sns:eu-central-1:123:topic:sub-1',
+    );
     expect(connections.removeAll.mock.invocationCallOrder[0]).toBeLessThan(
       accountantDelete.mock.invocationCallOrder[0],
     );

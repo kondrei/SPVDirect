@@ -10,19 +10,29 @@ import { BannedEmail } from '../auth/banned-email.entity.js';
 import { Company } from '../companies/company.entity.js';
 import { EfacturaUpload } from '../efactura/efactura-upload.entity.js';
 import { EfacturaInvoice } from '../efactura/efactura-invoice.entity.js';
+import { AccountantNotificationSettings } from '../fiscal-calendar/accountant-notification-settings.entity.js';
+import { CompanyFiscalProfile } from '../fiscal-calendar/company-fiscal-profile.entity.js';
+import { CompanyObligationCompletion } from '../fiscal-calendar/company-obligation-completion.entity.js';
+import { FiscalCalendarOverride } from '../fiscal-calendar/fiscal-calendar-override.entity.js';
+import { FiscalNotificationDelivery } from '../fiscal-calendar/fiscal-notification-delivery.entity.js';
 import { Invoice } from '../invoices/invoice.entity.js';
 import { migrations } from '../database/migrations/index.js';
 
 export const entities = [
   Accountant,
   AccountantMfa,
+  AccountantNotificationSettings,
   AnafConnection,
   AuthorizationLink,
   ApiLog,
   BannedEmail,
   Company,
+  CompanyFiscalProfile,
+  CompanyObligationCompletion,
   EfacturaUpload,
   EfacturaInvoice,
+  FiscalCalendarOverride,
+  FiscalNotificationDelivery,
   Invoice,
   SpvMessage,
 ];

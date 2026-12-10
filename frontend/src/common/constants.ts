@@ -1,4 +1,14 @@
-import { ActivityAction, ImportStatus, MfaMethod } from '../api/enums';
+import {
+  ActivityAction,
+  FiscalDeliveryStatus,
+  FiscalNotificationChannel,
+  FiscalObligationRecurrence,
+  ImportStatus,
+  IncomeTaxRegime,
+  MfaMethod,
+  PayrollPeriod,
+  VatFilingPeriod,
+} from '../api/enums';
 import type { MfaFactor } from '../api/types';
 import type { Tone } from '../components/ui';
 
@@ -35,6 +45,68 @@ export const MAX_LOGO_BYTES = 512 * 1024;
 
 export const ACTIVITY_PAGE_SIZE = 6;
 
+export const INCOME_TAX_REGIME_LABELS: Record<IncomeTaxRegime, string> = {
+  [IncomeTaxRegime.Micro]: 'Impozit pe veniturile microîntreprinderilor',
+  [IncomeTaxRegime.Profit]: 'Impozit pe profit',
+  [IncomeTaxRegime.OngCult]: 'ONG / unitate de cult',
+  [IncomeTaxRegime.IncomePfa]: 'PFA / II / IF (impozit pe venit)',
+  [IncomeTaxRegime.None]: 'Fără impozit pe venit/profit',
+};
+
+export const VAT_FILING_PERIOD_LABELS: Record<VatFilingPeriod, string> = {
+  [VatFilingPeriod.Monthly]: 'Lunar',
+  [VatFilingPeriod.Quarterly]: 'Trimestrial',
+  [VatFilingPeriod.Semiannual]: 'Semestrial',
+  [VatFilingPeriod.Annual]: 'Anual',
+  [VatFilingPeriod.None]: 'Neplătitor de TVA',
+};
+
+export const PAYROLL_PERIOD_LABELS: Record<PayrollPeriod, string> = {
+  [PayrollPeriod.Monthly]: 'Lunar (D112)',
+  [PayrollPeriod.Quarterly]: 'Trimestrial (D112)',
+  [PayrollPeriod.None]: 'Fără salariați',
+};
+
+export const RECURRENCE_LABELS: Record<FiscalObligationRecurrence, string> = {
+  [FiscalObligationRecurrence.Monthly]: 'Lunar',
+  [FiscalObligationRecurrence.Quarterly]: 'Trimestrial',
+  [FiscalObligationRecurrence.Semiannual]: 'Semestrial',
+  [FiscalObligationRecurrence.Annual]: 'Anual',
+};
+
+export const DELIVERY_CHANNEL_LABELS: Record<FiscalNotificationChannel, string> = {
+  [FiscalNotificationChannel.SnsEmail]: 'Rezumat contabil (AWS SNS)',
+  [FiscalNotificationChannel.ClientEmail]: 'Email către client',
+};
+
+export const DELIVERY_STATUS_LABELS: Record<FiscalDeliveryStatus, string> = {
+  [FiscalDeliveryStatus.Sending]: 'În trimitere',
+  [FiscalDeliveryStatus.Sent]: 'Trimis',
+  [FiscalDeliveryStatus.Failed]: 'Eșuat',
+};
+
+export const LEAD_DAY_OPTIONS: readonly { days: number; label: string }[] = [
+  { days: 14, label: 'Cu 14 zile înainte' },
+  { days: 7, label: 'Cu 7 zile înainte' },
+  { days: 3, label: 'Cu 3 zile înainte' },
+  { days: 1, label: 'Cu 1 zi înainte' },
+];
+
+export const ROMANIAN_MONTHS: readonly { value: number; label: string }[] = [
+  { value: 1, label: 'Ianuarie' },
+  { value: 2, label: 'Februarie' },
+  { value: 3, label: 'Martie' },
+  { value: 4, label: 'Aprilie' },
+  { value: 5, label: 'Mai' },
+  { value: 6, label: 'Iunie' },
+  { value: 7, label: 'Iulie' },
+  { value: 8, label: 'August' },
+  { value: 9, label: 'Septembrie' },
+  { value: 10, label: 'Octombrie' },
+  { value: 11, label: 'Noiembrie' },
+  { value: 12, label: 'Decembrie' },
+];
+
 export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone }> = {
   [ActivityAction.LoggedIn]: { label: 'Autentificare', tone: 'neutral' },
   [ActivityAction.ProfileUpdated]: { label: 'Profil modificat', tone: 'neutral' },
@@ -44,6 +116,10 @@ export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone
   [ActivityAction.MfaRecoveryUsed]: { label: 'Cod de recuperare folosit', tone: 'warning' },
   [ActivityAction.MfaRecoveryRegenerated]: { label: 'Cod de recuperare nou', tone: 'neutral' },
   [ActivityAction.AccountExported]: { label: 'Export cont', tone: 'neutral' },
+  [ActivityAction.NotificationSettingsUpdated]: {
+    label: 'Setări notificări actualizate',
+    tone: 'neutral',
+  },
   [ActivityAction.CompanyCreated]: { label: 'Firmă adăugată', tone: 'success' },
   [ActivityAction.CompanyUpdated]: { label: 'Firmă modificată', tone: 'neutral' },
   [ActivityAction.CompanyAnafRefreshed]: { label: 'Date ANAF reîncărcate', tone: 'neutral' },
@@ -51,6 +127,10 @@ export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone
   [ActivityAction.CompanyExported]: { label: 'Export firmă', tone: 'neutral' },
   [ActivityAction.CompanyDeleted]: { label: 'Firmă ștearsă', tone: 'danger' },
   [ActivityAction.CompaniesPurged]: { label: 'Date eliminate definitiv', tone: 'danger' },
+  [ActivityAction.CompanyFiscalProfileUpdated]: {
+    label: 'Vector fiscal actualizat',
+    tone: 'neutral',
+  },
   [ActivityAction.InvoiceIssued]: { label: 'Factură emisă', tone: 'brand' },
   [ActivityAction.InvoiceStorno]: { label: 'Factură stornată', tone: 'warning' },
   [ActivityAction.InvoiceSent]: { label: 'Factură trimisă pe email', tone: 'brand' },
@@ -71,4 +151,20 @@ export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone
   [ActivityAction.CertificateRemoved]: { label: 'Certificat deconectat', tone: 'danger' },
   [ActivityAction.CertificateTested]: { label: 'Certificat testat', tone: 'neutral' },
   [ActivityAction.AuthorizationLinkCreated]: { label: 'Link de autorizare creat', tone: 'neutral' },
+  [ActivityAction.FiscalObligationCompleted]: {
+    label: 'Obligație fiscală depusă',
+    tone: 'success',
+  },
+  [ActivityAction.FiscalObligationReopened]: {
+    label: 'Obligație fiscală redeschisă',
+    tone: 'warning',
+  },
+  [ActivityAction.FiscalNotificationSent]: {
+    label: 'Notificare fiscală trimisă',
+    tone: 'brand',
+  },
+  [ActivityAction.FiscalNotificationFailed]: {
+    label: 'Notificare fiscală eșuată',
+    tone: 'danger',
+  },
 };

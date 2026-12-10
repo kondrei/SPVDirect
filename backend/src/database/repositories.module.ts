@@ -20,6 +20,16 @@ import { EfacturaInvoice } from '../efactura/efactura-invoice.entity.js';
 import { EfacturaUpload } from '../efactura/efactura-upload.entity.js';
 import { EfacturaInvoiceRepository } from '../efactura/repositories/efactura-invoice.repository.js';
 import { EfacturaUploadRepository } from '../efactura/repositories/efactura-upload.repository.js';
+import { AccountantNotificationSettings } from '../fiscal-calendar/accountant-notification-settings.entity.js';
+import { CompanyFiscalProfile } from '../fiscal-calendar/company-fiscal-profile.entity.js';
+import { CompanyObligationCompletion } from '../fiscal-calendar/company-obligation-completion.entity.js';
+import { FiscalCalendarOverride } from '../fiscal-calendar/fiscal-calendar-override.entity.js';
+import { FiscalNotificationDelivery } from '../fiscal-calendar/fiscal-notification-delivery.entity.js';
+import { AccountantNotificationSettingsRepository } from '../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
+import { CompanyFiscalProfileRepository } from '../fiscal-calendar/repositories/company-fiscal-profile.repository.js';
+import { CompanyObligationCompletionRepository } from '../fiscal-calendar/repositories/company-obligation-completion.repository.js';
+import { FiscalCalendarOverrideRepository } from '../fiscal-calendar/repositories/fiscal-calendar-override.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { Invoice } from '../invoices/invoice.entity.js';
 import { InvoiceRepository } from '../invoices/repositories/invoice.repository.js';
 import { AdvisoryLockRepository } from './repositories/advisory-lock.repository.js';
@@ -27,14 +37,19 @@ import { AdvisoryLockRepository } from './repositories/advisory-lock.repository.
 const REPOSITORIES = [
   AccountantRepository,
   AccountantMfaRepository,
+  AccountantNotificationSettingsRepository,
   AnafConnectionRepository,
   AuthorizationLinkRepository,
   SpvMessageRepository,
   ApiLogRepository,
   BannedEmailRepository,
   CompanyRepository,
+  CompanyFiscalProfileRepository,
+  CompanyObligationCompletionRepository,
   EfacturaInvoiceRepository,
   EfacturaUploadRepository,
+  FiscalCalendarOverrideRepository,
+  FiscalNotificationDeliveryRepository,
   InvoiceRepository,
   AdvisoryLockRepository,
 ];
@@ -45,14 +60,19 @@ const REPOSITORIES = [
     TypeOrmModule.forFeature([
       Accountant,
       AccountantMfa,
+      AccountantNotificationSettings,
       AnafConnection,
       AuthorizationLink,
       SpvMessage,
       ApiLog,
       BannedEmail,
       Company,
+      CompanyFiscalProfile,
+      CompanyObligationCompletion,
       EfacturaInvoice,
       EfacturaUpload,
+      FiscalCalendarOverride,
+      FiscalNotificationDelivery,
       Invoice,
     ]),
   ],

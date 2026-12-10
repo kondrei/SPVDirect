@@ -174,3 +174,56 @@ describe('envValidationSchema: SPV storage', () => {
     ).toBeDefined();
   });
 });
+
+describe('envValidationSchema: fiscal calendar and AWS SNS', () => {
+  it('defaults notifications and calendar sync to false and allows empty AWS keys', () => {
+    const { value, error } = validate({
+      ...base,
+      AWS_SNS_TOPIC_ARN: '',
+      AWS_ACCESS_KEY_ID: '',
+      AWS_SECRET_ACCESS_KEY: '',
+    });
+    expect(error).toBeUndefined();
+    expect(value).toMatchObject({
+      FISCAL_NOTIFICATIONS_ENABLED: false,
+      FISCAL_CALENDAR_SYNC_ENABLED: false,
+      AWS_SNS_REGION: 'eu-central-1',
+    });
+  });
+
+  it('requires AWS_SNS_TOPIC_ARN when FISCAL_NOTIFICATIONS_ENABLED is true', () => {
+    const error = validate({
+      ...base,
+      FISCAL_NOTIFICATIONS_ENABLED: true,
+    }).error;
+    expect(error?.message).toMatch(/AWS_SNS_TOPIC_ARN/);
+  });
+
+  it('accepts a valid SNS topic ARN and paired AWS credentials', () => {
+    expect(
+      validate({
+        ...base,
+        FISCAL_NOTIFICATIONS_ENABLED: true,
+        AWS_SNS_TOPIC_ARN:
+          'arn:aws:sns:eu-central-1:123456789012:spvdirect-fiscal-notifications',
+        AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
+        AWS_SECRET_ACCESS_KEY: 'secret-example',
+      }).error,
+    ).toBeUndefined();
+  });
+
+  it('rejects an invalid SNS ARN or unpaired AWS key', () => {
+    expect(
+      validate({
+        ...base,
+        AWS_SNS_TOPIC_ARN: 'not-an-arn',
+      }).error,
+    ).toBeDefined();
+    expect(
+      validate({
+        ...base,
+        AWS_ACCESS_KEY_ID: 'AKIAEXAMPLE',
+      }).error,
+    ).toBeDefined();
+  });
+});

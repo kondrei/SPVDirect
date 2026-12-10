@@ -10,6 +10,9 @@ import type { Invoice } from '../../invoices/invoice.entity.js';
 import type { SpvMessage } from '../../anaf/spv/spv-message.entity.js';
 import { EfacturaUploadRepository } from '../../efactura/repositories/efactura-upload.repository.js';
 import { EfacturaArchiveService } from '../../efactura/services/efactura-archive.service.js';
+import { CompanyFiscalProfileRepository } from '../../fiscal-calendar/repositories/company-fiscal-profile.repository.js';
+import { CompanyObligationCompletionRepository } from '../../fiscal-calendar/repositories/company-obligation-completion.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { InvoiceRepository } from '../../invoices/repositories/invoice.repository.js';
 import { InvoiceDeliveryService } from '../../invoices/services/invoice-delivery.service.js';
 import type { Company } from '../company.entity.js';
@@ -39,6 +42,9 @@ export class CompanyExportService {
     private readonly spvArchiveService: SpvArchiveService,
     private readonly efacturaArchiveService: EfacturaArchiveService,
     private readonly activityLogsService: ActivityLogsService,
+    private readonly companyFiscalProfileRepository: CompanyFiscalProfileRepository,
+    private readonly companyObligationCompletionRepository: CompanyObligationCompletionRepository,
+    private readonly fiscalNotificationDeliveryRepository: FiscalNotificationDeliveryRepository,
   ) {}
 
   async export(
@@ -88,14 +94,43 @@ export class CompanyExportService {
     errors: string[],
   ): Promise<boolean> {
     const accountantId = company.accountantId;
-    const [invoices, uploads, archived, messages] = await Promise.all([
+    const [
+      invoices,
+      uploads,
+      archived,
+      messages,
+      fiscalProfile,
+      obligationCompletions,
+      notificationDeliveries,
+    ] = await Promise.all([
       this.invoiceRepository.forCompany(accountantId, company.id),
       this.efacturaUploadRepository.forCompany(accountantId, company.id),
       this.efacturaArchiveService.forCompany(accountantId, company.id),
       this.spvMessageRepository.ofCompany(company),
+      this.companyFiscalProfileRepository.findByCompanyId(company.id),
+      this.companyObligationCompletionRepository.findForCompany(company.id),
+      this.fiscalNotificationDeliveryRepository.findForCompany(company.id),
     ]);
 
     zip.add(`${prefix}${CompanyExportFile.Company}`, json(company));
+    if (fiscalProfile) {
+      zip.add(
+        `${prefix}${CompanyExportFile.FiscalProfile}`,
+        json(fiscalProfile),
+      );
+    }
+    if (obligationCompletions.length > 0) {
+      zip.add(
+        `${prefix}${CompanyExportFile.ObligationCompletions}`,
+        json(obligationCompletions),
+      );
+    }
+    if (notificationDeliveries.length > 0) {
+      zip.add(
+        `${prefix}${CompanyExportFile.NotificationDeliveries}`,
+        json(notificationDeliveries),
+      );
+    }
     await this.addLogo(zip, errors, company, prefix);
 
     zip.add(`${prefix}${CompanyExportFile.Invoices}`, json(invoices));
