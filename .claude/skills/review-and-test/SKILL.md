@@ -1,11 +1,11 @@
 ---
 name: review-and-test
-description: Mandatory finish step for any code change in SPVDirect. First review the diff yourself and through the independent reviewer subagents (spv-reviewer always, specialists by trigger), fix findings, then write/update unit tests and run tests, lint and build. Use after every code change, before reporting work as done or committing.
+description: Workflow for code changes in SPVDirect. Run self-review, unit tests, lint and build after every code change; run the independent reviewer subagents (spv-reviewer plus triggered specialists) before committing, opening a PR, or when requested.
 ---
 
 # Review, then test
 
-Run this after **every** code change in this repo, before saying the work is done or committing. Do the steps in order. Don't skip the review because the change "looks small".
+Run **1. Self-review** and **3. Unit tests & checks** after **every** code change, before reporting work as done. Run **2. Independent reviews** before committing, before opening a PR, or whenever the user explicitly asks for a review.
 
 ## 1. Self-review (first)
 1. Look at the full diff: `git status --short` and `git diff` (plus `git diff --cached` if files are staged). Include new untracked files.
@@ -17,7 +17,7 @@ Run this after **every** code change in this repo, before saying the work is don
    - **Simplicity:** dead code, duplication, anything that doesn't match the surrounding style.
 3. Fix every real finding.
 
-## 2. Independent reviews
+## 2. Independent reviews (before commit / PR, or when requested)
 1. Pick the reviewers from the diff. `spv-reviewer` always runs; each specialist runs only when its trigger matches:
 
    | Reviewer | Runs when the diff |
@@ -37,7 +37,7 @@ Run this after **every** code change in this repo, before saying the work is don
 5. When you fixed **bug**, **security**, **privacy**, **data-loss**, **downtime** or **limit** findings, dispatch the reviewer that raised them once more on the fast model, scoped specifically to the fixed finding(s) and the lines touched by the fix rather than re-auditing the entire diff from scratch.
 6. List the findings for the user, grouped by reviewer, marking each **fixed** or **not fixed** with the reason.
 
-## 3. Unit tests (after the reviews)
+## 3. Unit tests & checks
 1. Every new or changed behaviour needs a unit test in a `*.spec.ts` file next to the source. Put shared fixtures in `src/testing/`.
    - Test the behaviour and the edge cases the review found.
    - Mock HTTP (`HttpService.axiosRef`) and repositories. Unit tests never touch ANAF or the database.
@@ -47,7 +47,7 @@ Run this after **every** code change in this repo, before saying the work is don
 
 ## 4. Report
 End with a short summary:
-- the findings of the self-review and of each reviewer that ran (and which ones did not run, by trigger), and what was fixed
+- the findings of the self-review and (when run) of each independent reviewer, which ones did not run by trigger, and what was fixed
 - the tests added or changed
 - the exact results of test, lint and build (pass counts, or the failures)
 

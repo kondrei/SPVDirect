@@ -9,6 +9,7 @@ import type { FiscalCalendarOverrideRepository } from '../repositories/fiscal-ca
 import {
   AnafCalendarSyncService,
   parseAnafCalendarHtml,
+  stripHtmlText,
 } from './anaf-calendar-sync.service.js';
 
 const BASE_URL =
@@ -58,6 +59,20 @@ function card(dateValue: string, ...obligations: string[]): string {
     </div>
   `;
 }
+
+describe('stripHtmlText', () => {
+  it('strips HTML tags, collapses whitespace, and decodes supported HTML entities', () => {
+    expect(
+      stripHtmlText('<b>A&nbsp;&nbsp;B</b> &amp; &quot;C&quot; &#39;D&#39;'),
+    ).toBe('A B & "C" \'D\'');
+  });
+
+  it('decodes entities in a single pass without double-unescaping', () => {
+    expect(stripHtmlText('&amp;nbsp; &amp;quot; &amp;#39; &amp;amp;')).toBe(
+      '&nbsp; &quot; &#39; &amp;',
+    );
+  });
+});
 
 describe('parseAnafCalendarHtml', () => {
   it('parses live ANAF <div class="card"> layout, disambiguates 101 vs 101 ONG, excludes Restituire accize, and maps shifted dates to closest statutory month', () => {
