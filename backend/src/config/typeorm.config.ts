@@ -11,6 +11,8 @@ import { Company } from '../companies/company.entity.js';
 import { EfacturaUpload } from '../efactura/efactura-upload.entity.js';
 import { EfacturaInvoice } from '../efactura/efactura-invoice.entity.js';
 import { Invoice } from '../invoices/invoice.entity.js';
+import { LawChunk } from '../law-advisor/law-chunk.entity.js';
+import { LawDocument } from '../law-advisor/law-document.entity.js';
 import { migrations } from '../database/migrations/index.js';
 
 export const entities = [
@@ -24,6 +26,8 @@ export const entities = [
   EfacturaUpload,
   EfacturaInvoice,
   Invoice,
+  LawChunk,
+  LawDocument,
   SpvMessage,
 ];
 

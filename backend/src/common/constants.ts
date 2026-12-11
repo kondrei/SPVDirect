@@ -25,6 +25,7 @@ export const INVOICE_MAIL_THROTTLE = { default: { limit: 10, ttl: MINUTE_MS } };
 export const PUBLIC_LINK_THROTTLE = { default: { limit: 20, ttl: MINUTE_MS } };
 export const EXPORT_THROTTLE = { default: { limit: 5, ttl: MINUTE_MS } };
 export const PUBLIC_STATS_THROTTLE = { default: { limit: 30, ttl: MINUTE_MS } };
+export const LAW_ADVISOR_THROTTLE = { default: { limit: 10, ttl: MINUTE_MS } };
 
 export const ANAF_REFRESH_TOKEN_LIFETIME_MS = 365 * 24 * 3600 * 1000;
 
@@ -60,6 +61,8 @@ export const REDACTED_LOG_KEYS = new Set([
 ]);
 export const LOG_TEXT_MASKS: readonly [RegExp, string][] = [
   [/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, '[token]'],
+  [/AIza[0-9A-Za-z_-]{20,}/g, '[redacted]'],
+  [/([?&]key=)[^&\s]+/gi, '$1[redacted]'],
   [/(?<![\w.+-])[\w.+-]+@[\w.-]+/g, '[email]'],
   [/\b[1-9]\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{6}\b/g, '[cnp]'],
 ];

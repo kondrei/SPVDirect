@@ -1,6 +1,15 @@
 import Joi from 'joi';
 import { NodeEnv, FileStorage, LogLevel } from './dto/env.enums.js';
 import { AnafEnvironment } from '../anaf/dto/anaf.enums.js';
+import {
+  DEFAULT_ANAF_COD_FISCAL_URL,
+  DEFAULT_GEMINI_EMBEDDING_MODEL,
+  DEFAULT_GEMINI_MODEL,
+} from '../law-advisor/dto/law-advisor.constants.js';
+import {
+  EmbeddingProviderName,
+  LlmProvider,
+} from '../law-advisor/dto/law-advisor.enums.js';
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -71,6 +80,20 @@ export const envValidationSchema = Joi.object({
   DATA_GOV_RO_API_URL: Joi.string()
     .uri()
     .default('https://data.gov.ro/api/3/action'),
+
+  LAW_ADVISOR_LLM_PROVIDER: Joi.string()
+    .valid(...Object.values(LlmProvider))
+    .default(LlmProvider.Gemini),
+  LAW_ADVISOR_EMBEDDING_PROVIDER: Joi.string()
+    .valid(...Object.values(EmbeddingProviderName))
+    .default(EmbeddingProviderName.Gemini),
+  LAW_ADVISOR_WEB_SEARCH_ENABLED: Joi.boolean().default(false),
+  GEMINI_API_KEY: Joi.string().empty(''),
+  GEMINI_MODEL: Joi.string().default(DEFAULT_GEMINI_MODEL),
+  GEMINI_EMBEDDING_MODEL: Joi.string().default(DEFAULT_GEMINI_EMBEDDING_MODEL),
+  ANAF_COD_FISCAL_URL: Joi.string()
+    .uri()
+    .default(DEFAULT_ANAF_COD_FISCAL_URL),
 
   RECAPTCHA_SECRET_KEY: Joi.string().required(),
   RECAPTCHA_MIN_SCORE: Joi.number().min(0).max(1).default(0.5),
@@ -143,6 +166,13 @@ export interface Env {
   SUPABASE_EFACTURA_BUCKET: string;
   EFACTURA_ARCHIVE_SYNC: boolean;
   DATA_GOV_RO_API_URL: string;
+  LAW_ADVISOR_LLM_PROVIDER: LlmProvider;
+  LAW_ADVISOR_EMBEDDING_PROVIDER: EmbeddingProviderName;
+  LAW_ADVISOR_WEB_SEARCH_ENABLED: boolean;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL: string;
+  GEMINI_EMBEDDING_MODEL: string;
+  ANAF_COD_FISCAL_URL: string;
   RECAPTCHA_SECRET_KEY: string;
   RECAPTCHA_MIN_SCORE: number;
   RECAPTCHA_VERIFY_URL: string;

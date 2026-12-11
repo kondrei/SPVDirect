@@ -1,0 +1,215 @@
+import {
+  BadGatewayException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import type { GoogleGenAI } from '@google/genai';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ApiLogsService } from '../../api-logs/api-logs.service.js';
+import { ApiLogMethod, ApiLogService } from '../../api-logs/dto/api-log.enums.js';
+import type { Env } from '../../config/env.validation.js';
+import { LlmProvider } from '../dto/law-advisor.enums.js';
+import { GeminiChatProvider } from './gemini-chat.provider.js';
+
+class TestGeminiChatProvider extends GeminiChatProvider {
+  constructor(
+    configService: ConfigService<Env, true>,
+    apiLogsService: ApiLogsService,
+    private readonly fakeClient: GoogleGenAI,
+  ) {
+    super(configService, apiLogsService);
+  }
+
+  protected override createClient(): GoogleGenAI {
+    return this.fakeClient;
+  }
+}
+
+describe('GeminiChatProvider', () => {
+  let configValues: Record<string, unknown>;
+  let configService: ConfigService<Env, true>;
+  let recordLog: ReturnType<typeof vi.fn>;
+  let generateContent: ReturnType<typeof vi.fn>;
+  let provider: TestGeminiChatProvider;
+
+  beforeEach(() => {
+    configValues = {
+      GEMINI_API_KEY: 'AIzaSySecretApiKeyValue1234567890',
+      GEMINI_MODEL: 'gemini-3.8-flash',
+    };
+    configService = {
+      get: vi.fn((key: string) => configValues[key]),
+    } as unknown as ConfigService<Env, true>;
+
+    recordLog = vi.fn().mockResolvedValue(undefined);
+    const apiLogsService = { record: recordLog } as unknown as ApiLogsService;
+
+    generateContent = vi.fn().mockResolvedValue({
+      text: '  Răspuns conform art. 291.  ',
+      usageMetadata: { promptTokenCount: 500, candidatesTokenCount: 80 },
+      candidates: [
+        {
+          groundingMetadata: {
+            groundingChunks: [
+              { web: { uri: 'https://anaf.ro/art291', title: 'ANAF Art 291' } },
+              { web: { uri: 'https://anaf.ro/art291', title: 'Duplicate' } },
+              { web: { uri: 'javascript:alert(1)', title: 'Bad' } },
+            ],
+          },
+        },
+      ],
+      functionCalls: [{ name: 'list_companies', args: { vatOnly: true } }],
+    });
+
+    provider = new TestGeminiChatProvider(configService, apiLogsService, {
+      models: { generateContent },
+    } as unknown as GoogleGenAI);
+  });
+
+  it('reports configuration state and metadata', () => {
+    expect(provider.isConfigured()).toBe(true);
+    expect(provider.metadata()).toEqual({
+      provider: LlmProvider.Gemini,
+      model: 'gemini-3.8-flash',
+    });
+
+    configValues.GEMINI_API_KEY = '';
+    expect(provider.isConfigured()).toBe(false);
+  });
+
+  it('sends systemInstruction, optional tools/web search, maps citations and audits via trackApiCall without secrets', async () => {
+    const result = await provider.generateAnswer({
+      systemInstruction: 'SYSTEM RULES',
+      userPrompt: 'Întrebare sensibilă client CUI 123',
+      enableWebSearch: true,
+      tools: [
+        {
+          name: 'list_companies',
+          description: 'List companies',
+          parameters: { type: 'object', properties: {} },
+        },
+      ],
+      accountantId: 12,
+    });
+
+    expect(generateContent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-3.8-flash',
+        contents: 'Întrebare sensibilă client CUI 123',
+        config: expect.objectContaining({
+          systemInstruction: 'SYSTEM RULES',
+          tools: [
+            { googleSearch: {} },
+            {
+              functionDeclarations: [
+                {
+                  name: 'list_companies',
+                  description: 'List companies',
+                  parametersJsonSchema: { type: 'object', properties: {} },
+                },
+              ],
+            },
+          ],
+        }),
+      }),
+    );
+
+    expect(result).toEqual({
+      text: 'Răspuns conform art. 291.',
+      model: 'gemini-3.8-flash',
+      provider: LlmProvider.Gemini,
+      usage: { inputTokens: 500, outputTokens: 80 },
+      webSources: [{ title: 'ANAF Art 291', url: 'https://anaf.ro/art291' }],
+      toolCalls: [{ name: 'list_companies', arguments: { vatOnly: true } }],
+    });
+
+    expect(recordLog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountantId: 12,
+        anafConnectionId: null,
+        companyId: null,
+        service: ApiLogService.Gemini,
+        method: ApiLogMethod.Post,
+        endpoint: 'generateContent:gemini-3.8-flash',
+        statusCode: 200,
+        error: null,
+      }),
+    );
+    const logged = JSON.stringify(recordLog.mock.calls);
+    expect(logged).not.toContain('AIzaSySecretApiKeyValue1234567890');
+    expect(logged).not.toContain('CUI 123');
+  });
+
+  it('omits tools and googleSearch from config when web search is disabled and no tools are supplied', async () => {
+    await provider.generateAnswer({
+      systemInstruction: 'SYSTEM RULES',
+      userPrompt: 'Care este cota standard de TVA?',
+      enableWebSearch: false,
+    });
+
+    const callArg = generateContent.mock.calls[0][0] as {
+      config: Record<string, unknown>;
+    };
+    expect(callArg.config).not.toHaveProperty('tools');
+  });
+
+  it('throws 503 when GEMINI_API_KEY is missing', async () => {
+    configValues.GEMINI_API_KEY = '';
+
+    await expect(
+      provider.generateAnswer({
+        systemInstruction: 'sys',
+        userPrompt: 'user',
+      }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+  });
+
+  it('sanitizes upstream error bodies before saving to api_logs and maps 429 to 503 / 500 to 502', async () => {
+    generateContent.mockRejectedValueOnce(
+      Object.assign(
+        new Error(
+          JSON.stringify({
+            error: {
+              status: 'RESOURCE_EXHAUSTED',
+              message: 'Echoed client Ion Popescu key=AIzaSyLeak123456789012345',
+            },
+          }),
+        ),
+        { status: 429 },
+      ),
+    );
+    await expect(
+      provider.generateAnswer({ systemInstruction: 'sys', userPrompt: 'u' }),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+
+    expect(recordLog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        service: ApiLogService.Gemini,
+        statusCode: 429,
+        error: 'HTTP 429 (RESOURCE_EXHAUSTED)',
+      }),
+    );
+
+    generateContent.mockRejectedValueOnce(
+      Object.assign(new Error('Raw HTML body with client CUI 999'), {
+        status: 500,
+      }),
+    );
+    await expect(
+      provider.generateAnswer({ systemInstruction: 'sys', userPrompt: 'u' }),
+    ).rejects.toBeInstanceOf(BadGatewayException);
+
+    expect(recordLog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        service: ApiLogService.Gemini,
+        statusCode: 500,
+        error: 'HTTP 500',
+      }),
+    );
+
+    const allLogged = JSON.stringify(recordLog.mock.calls);
+    expect(allLogged).not.toContain('Ion Popescu');
+    expect(allLogged).not.toContain('CUI 999');
+    expect(allLogged).not.toContain('AIzaSyLeak');
+  });
+});

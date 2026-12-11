@@ -6,6 +6,7 @@ export enum ApiLogService {
   PlatitorTva = 'PlatitorTva',
   Activity = 'ACTIVITY',
   Database = 'DB',
+  Gemini = 'GEMINI',
 }
 
 export enum ApiLogMethod {

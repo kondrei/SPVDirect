@@ -174,3 +174,34 @@ describe('envValidationSchema: SPV storage', () => {
     ).toBeDefined();
   });
 });
+
+describe('envValidationSchema: law advisor', () => {
+  it('applies Gemini defaults and allows an empty GEMINI_API_KEY', () => {
+    const { value, error } = validate({ ...base, GEMINI_API_KEY: '' });
+    expect(error).toBeUndefined();
+    expect(value).toMatchObject({
+      LAW_ADVISOR_LLM_PROVIDER: 'gemini',
+      LAW_ADVISOR_EMBEDDING_PROVIDER: 'gemini',
+      LAW_ADVISOR_WEB_SEARCH_ENABLED: false,
+      GEMINI_MODEL: 'gemini-3.8-flash',
+      GEMINI_EMBEDDING_MODEL: 'gemini-embedding-2',
+      ANAF_COD_FISCAL_URL:
+        'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+    });
+    expect(value.GEMINI_API_KEY).toBeUndefined();
+  });
+
+  it('rejects unknown LLM or embedding providers and invalid ANAF_COD_FISCAL_URL', () => {
+    expect(
+      validate({ ...base, LAW_ADVISOR_LLM_PROVIDER: 'unknown' }).error?.message,
+    ).toMatch(/LAW_ADVISOR_LLM_PROVIDER/);
+    expect(
+      validate({ ...base, LAW_ADVISOR_EMBEDDING_PROVIDER: 'unknown' }).error
+        ?.message,
+    ).toMatch(/LAW_ADVISOR_EMBEDDING_PROVIDER/);
+    expect(
+      validate({ ...base, ANAF_COD_FISCAL_URL: 'not-a-url' }).error?.message,
+    ).toMatch(/ANAF_COD_FISCAL_URL/);
+  });
+});
+

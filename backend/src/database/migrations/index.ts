@@ -25,6 +25,7 @@ import { ApiLogSystemJobs1792500000000 } from './1792500000000-ApiLogSystemJobs.
 import { AccountantMfa1792600000000 } from './1792600000000-AccountantMfa.js';
 import { AccountantMfaTable1792700000000 } from './1792700000000-AccountantMfaTable.js';
 import { AccountantMfaRequest1792800000000 } from './1792800000000-AccountantMfaRequest.js';
+import { LawAdvisorRag1792900000000 } from './1792900000000-LawAdvisorRag.js';
 
 export const migrations = [
   InitialSchema1790200000000,
@@ -54,4 +55,5 @@ export const migrations = [
   AccountantMfa1792600000000,
   AccountantMfaTable1792700000000,
   AccountantMfaRequest1792800000000,
+  LawAdvisorRag1792900000000,
 ];

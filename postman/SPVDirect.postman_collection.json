@@ -2777,6 +2777,140 @@
       ]
     },
     {
+      "name": "Law Advisor",
+      "item": [
+        {
+          "name": "List indexed law sources (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sources"
+          }
+        },
+        {
+          "name": "List indexed law sources - other accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/law-advisor/sources"
+          }
+        },
+        {
+          "name": "Ask Law Advisor - happy path or unconfigured (200/503)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200 or 503 when not configured/indexed\", () => pm.expect([200, 503]).to.include(pm.response.code));",
+                  "if (pm.response.code === 200) {",
+                  "  pm.test(\"Answer shape\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.answer).to.be.a(\"string\");",
+                  "    pm.expect(body.citations).to.be.an(\"array\");",
+                  "    pm.expect(body.disclaimer).to.be.a(\"string\");",
+                  "  });",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?\",\n  \"maxSources\": 5\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask"
+          }
+        },
+        {
+          "name": "Ask Law Advisor - short question (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"TVA?\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask"
+          }
+        },
+        {
+          "name": "Ask Law Advisor - another accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Care sunt cotele de TVA conform art. 291?\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/2147483647/law-advisor/ask"
+          }
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Destructive requests, run last.",
       "item": [
@@ -3105,6 +3239,34 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/accountants/{{accountantId}}/anaf/connect"
+          }
+        },
+        {
+          "name": "Ask Law Advisor - no session (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"question\": \"Care sunt cotele de TVA conform art. 291?\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask"
           }
         }
       ]
