@@ -50,6 +50,21 @@ export const envValidationSchema = Joi.object({
   ANAF_EFACTURA_VALIDATE_ENDPOINT: Joi.string()
     .uri()
     .default('https://webservicesp.anaf.ro/prod/FCTEL/rest'),
+  ANAF_REG_AGRIC_ENDPOINT: Joi.string()
+    .uri()
+    .default('https://webservicesp.anaf.ro/RegAgric/api/v2/ws/agric'),
+  ANAF_REG_CULT_ENDPOINT: Joi.string()
+    .uri()
+    .default('https://webservicesp.anaf.ro/RegCult/api/v2/ws/cult'),
+  ANAF_BILANT_ENDPOINT: Joi.string()
+    .uri()
+    .default('https://webservicesp.anaf.ro/bilant'),
+  ANAF_CALENDAR_BASE_URL: Joi.string()
+    .uri()
+    .pattern(/[^/]$/, 'no trailing slash')
+    .default(
+      'https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Calendar',
+    ),
   SPV_STORAGE: Joi.string()
     .valid(...Object.values(FileStorage))
     .default(FileStorage.Database),
@@ -72,6 +87,17 @@ export const envValidationSchema = Joi.object({
     .uri()
     .default('https://data.gov.ro/api/3/action'),
 
+  FISCAL_NOTIFICATIONS_ENABLED: Joi.boolean().default(false),
+  FISCAL_CALENDAR_SYNC_ENABLED: Joi.boolean().default(false),
+  AWS_SNS_REGION: Joi.string()
+    .pattern(/^[a-z]{2}-[a-z-]+-\d$/)
+    .default('eu-central-1'),
+  AWS_SNS_TOPIC_ARN: Joi.string()
+    .pattern(/^arn:aws[a-z-]*:sns:[a-z0-9-]+:\d{12}:[A-Za-z0-9_-]{1,256}$/)
+    .empty(''),
+  AWS_ACCESS_KEY_ID: Joi.string().empty(''),
+  AWS_SECRET_ACCESS_KEY: Joi.string().empty(''),
+
   RECAPTCHA_SECRET_KEY: Joi.string().required(),
   RECAPTCHA_MIN_SCORE: Joi.number().min(0).max(1).default(0.5),
   RECAPTCHA_VERIFY_URL: Joi.string()
@@ -90,6 +116,7 @@ export const envValidationSchema = Joi.object({
   HTTPS_CERT_FILE: Joi.string(),
 })
   .and('HTTPS_KEY_FILE', 'HTTPS_CERT_FILE')
+  .and('AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY')
   .custom((env: Record<string, unknown>, helpers) => {
     const callback = `${String(env.API_URL)}/anaf/callback`;
     if (env.ANAF_REDIRECT_URI === callback) return env;
@@ -110,6 +137,15 @@ export const envValidationSchema = Joi.object({
       }
     }
     return env;
+  })
+  .custom((env: Record<string, unknown>, helpers) => {
+    if (env.FISCAL_NOTIFICATIONS_ENABLED !== true || env.AWS_SNS_TOPIC_ARN) {
+      return env;
+    }
+    return helpers.message({
+      custom:
+        '"AWS_SNS_TOPIC_ARN" is required when FISCAL_NOTIFICATIONS_ENABLED is true',
+    });
   });
 
 export interface Env {
@@ -134,6 +170,10 @@ export interface Env {
   ANAF_SPV_ENDPOINT: string;
   ANAF_TVA_ENDPOINT: string;
   ANAF_EFACTURA_VALIDATE_ENDPOINT: string;
+  ANAF_REG_AGRIC_ENDPOINT: string;
+  ANAF_REG_CULT_ENDPOINT: string;
+  ANAF_BILANT_ENDPOINT: string;
+  ANAF_CALENDAR_BASE_URL: string;
   SPV_STORAGE: FileStorage;
   SUPABASE_URL?: string;
   SUPABASE_SERVICE_KEY?: string;
@@ -143,6 +183,12 @@ export interface Env {
   SUPABASE_EFACTURA_BUCKET: string;
   EFACTURA_ARCHIVE_SYNC: boolean;
   DATA_GOV_RO_API_URL: string;
+  FISCAL_NOTIFICATIONS_ENABLED: boolean;
+  FISCAL_CALENDAR_SYNC_ENABLED: boolean;
+  AWS_SNS_REGION: string;
+  AWS_SNS_TOPIC_ARN?: string;
+  AWS_ACCESS_KEY_ID?: string;
+  AWS_SECRET_ACCESS_KEY?: string;
   RECAPTCHA_SECRET_KEY: string;
   RECAPTCHA_MIN_SCORE: number;
   RECAPTCHA_VERIFY_URL: string;

@@ -6,6 +6,7 @@ import { CompaniesPage } from './pages/companies/CompaniesPage';
 import { CompanyPage } from './pages/companies/CompanyPage';
 import { ConnectionsPage } from './pages/ConnectionsPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { FiscalCalendarPage } from './pages/FiscalCalendarPage';
 import { EfacturaArchivePage } from './pages/efactura/EfacturaArchivePage';
 import { EfacturaArchivedInvoicePage } from './pages/efactura/EfacturaArchivedInvoicePage';
 import { EfacturaMessagesPage } from './pages/efactura/EfacturaMessagesPage';
@@ -34,6 +35,7 @@ export const routes = [
       { path: 'invoices', element: <InvoicesPage /> },
       { path: 'invoices/new', element: <InvoiceNewPage /> },
       { path: 'spv', element: <SpvPage /> },
+      { path: 'calendar', element: <FiscalCalendarPage /> },
       { path: 'profile', element: <ProfilePage /> },
       { path: 'efactura', element: <EfacturaPage /> },
       { path: 'efactura/messages', element: <EfacturaMessagesPage /> },

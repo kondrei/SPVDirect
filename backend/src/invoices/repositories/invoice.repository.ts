@@ -11,6 +11,7 @@ import {
 } from 'typeorm';
 import { Company } from '../../companies/company.entity.js';
 import { Invoice } from '../invoice.entity.js';
+import { EU_NON_RO_VAT_SQL_REGEX } from '../dto/invoice.constants.js';
 import type {
   InvoiceChanges,
   InvoiceListFilter,
@@ -245,5 +246,27 @@ export class InvoiceRepository {
         { companyId },
       )
       .where('i.series = :series', { series });
+  }
+
+  async companiesWithIntraEuInPeriod(
+    accountantId: number,
+    fromDate: string,
+    toDate: string,
+  ): Promise<number[]> {
+    const rows = await this.invoiceRepository
+      .createQueryBuilder('i')
+      .select('DISTINCT i.companyId', 'companyId')
+      .where('i.accountantId = :accountantId', { accountantId })
+      .andWhere('i.issueDate >= :fromDate AND i.issueDate <= :toDate', {
+        fromDate,
+        toDate,
+      })
+      .andWhere('i.stornoOfInvoiceId IS NULL')
+      .andWhere(
+        `UPPER(COALESCE("i"."buyer" ->> 'cui', '')) ~ :euVatRegex`,
+        { euVatRegex: EU_NON_RO_VAT_SQL_REGEX },
+      )
+      .getRawMany<{ companyId: number | string }>();
+    return rows.map((row) => Number(row.companyId));
   }
 }

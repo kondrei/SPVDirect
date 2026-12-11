@@ -6,6 +6,11 @@ export enum ApiLogService {
   PlatitorTva = 'PlatitorTva',
   Activity = 'ACTIVITY',
   Database = 'DB',
+  AwsSns = 'AWS_SNS',
+  AnafRegAgric = 'RegAgric',
+  AnafRegCult = 'RegCult',
+  AnafBilant = 'Bilant',
+  AnafCalendar = 'AnafCalendar',
 }
 
 export enum ApiLogMethod {
@@ -27,6 +32,7 @@ export enum ActivityAction {
   MfaRecoveryUsed = 'account.mfa_recovery_used',
   MfaRecoveryRegenerated = 'account.mfa_recovery_regenerated',
   AccountExported = 'account.exported',
+  NotificationSettingsUpdated = 'account.notification_settings_updated',
   CompanyCreated = 'company.created',
   CompanyUpdated = 'company.updated',
   CompanyAnafRefreshed = 'company.anaf_refreshed',
@@ -34,6 +40,7 @@ export enum ActivityAction {
   CompanyExported = 'company.exported',
   CompanyDeleted = 'company.deleted',
   CompaniesPurged = 'company.purged',
+  CompanyFiscalProfileUpdated = 'company.fiscal_profile_updated',
   InvoiceIssued = 'invoice.issued',
   InvoiceStorno = 'invoice.storno',
   InvoiceSent = 'invoice.sent',
@@ -54,6 +61,10 @@ export enum ActivityAction {
   CertificateRemoved = 'certificate.removed',
   CertificateTested = 'certificate.tested',
   AuthorizationLinkCreated = 'authorization_link.created',
+  FiscalObligationCompleted = 'fiscal_calendar.obligation_completed',
+  FiscalObligationReopened = 'fiscal_calendar.obligation_reopened',
+  FiscalNotificationSent = 'fiscal_calendar.notification_sent',
+  FiscalNotificationFailed = 'fiscal_calendar.notification_failed',
 }
 
 export enum JobActivityAction {
@@ -66,4 +77,6 @@ export enum ScheduledJob {
   AdminApprovalRetry = 'admin_approval_retry',
   EfacturaArchiveSync = 'efactura_archive_sync',
   SpvSync = 'spv_sync',
+  FiscalCalendarNotify = 'fiscal_calendar_notify',
+  FiscalCalendarSync = 'fiscal_calendar_sync',
 }

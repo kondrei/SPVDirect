@@ -2777,6 +2777,793 @@
       ]
     },
     {
+      "name": "Fiscal Calendar & Notifications",
+      "description": "Romanian ANAF fiscal obligations calendar, per-company fiscal profile (vector fiscal) with ANAF enrichment, completion tracking, and AWS SNS email notification settings.",
+      "item": [
+        {
+          "name": "Get fiscal calendar (paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns paginated 12-month calendar deadlines', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.limit).to.eql(10);",
+                  "  pm.expect(body.total).to.be.a('number');",
+                  "  pm.expect(body.totalPages).to.be.a('number');",
+                  "  pm.expect(body.fromDate).to.be.a('string');",
+                  "  pm.expect(body.toDate).to.be.a('string');",
+                  "  pm.expect(body.deadlines).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get fiscal calendar - invalid limit (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=51"
+          }
+        },
+        {
+          "name": "Get fiscal calendar - other accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/fiscal-calendar"
+          }
+        },
+        {
+          "name": "Get fiscal calendar - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=10&companyId=2147483647"
+          }
+        },
+        {
+          "name": "Get upcoming fiscal deadlines (7 days)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has deadlines summary', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('totalPendingObligations');",
+                  "  pm.expect(body.deadlines).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/upcoming?days=7"
+          }
+        },
+        {
+          "name": "Get upcoming fiscal deadlines - days out of range (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/upcoming?days=200"
+          }
+        },
+        {
+          "name": "Get company fiscal profile",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  console.log('No company yet: run the Companies folder first.');",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has tax regime and VAT filing period', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.have.property('incomeTaxRegime');",
+                  "  pm.expect(body).to.have.property('vatFilingPeriod');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/{{companyId}}/fiscal-profile"
+          }
+        },
+        {
+          "name": "Get company fiscal profile - bad company id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/abc/fiscal-profile"
+          }
+        },
+        {
+          "name": "Get company fiscal profile - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647/fiscal-profile"
+          }
+        },
+        {
+          "name": "Update company fiscal profile",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Profile marked confirmed', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.profileConfirmedAt).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"incomeTaxRegime\": \"micro\",\n  \"vatFilingPeriod\": \"quarterly\",\n  \"payrollPeriod\": \"monthly\",\n  \"notifyClientByEmail\": false,\n  \"confirm\": true\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/{{companyId}}/fiscal-profile"
+          }
+        },
+        {
+          "name": "Get company fiscal profile - other accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/companies/2147483647/fiscal-profile"
+          }
+        },
+        {
+          "name": "Update company fiscal profile - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirm\": true\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647/fiscal-profile"
+          }
+        },
+        {
+          "name": "Update company fiscal profile - invalid regime (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"incomeTaxRegime\": \"invalid_regime\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647/fiscal-profile"
+          }
+        },
+        {
+          "name": "Refresh company fiscal profile from ANAF",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200 (or 502 if public ANAF unavailable)', () => {",
+                  "  pm.expect([200, 502]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/{{companyId}}/fiscal-profile/refresh-anaf"
+          }
+        },
+        {
+          "name": "Refresh company fiscal profile from ANAF - bad company id (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/abc/fiscal-profile/refresh-anaf"
+          }
+        },
+        {
+          "name": "Refresh company fiscal profile from ANAF - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/2147483647/fiscal-profile/refresh-anaf"
+          }
+        },
+        {
+          "name": "Bulk confirm company fiscal profiles",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Updated count returned', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.count).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyIds\": [{{companyId}}],\n  \"confirm\": true,\n  \"notifyClientByEmail\": false\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/fiscal-profiles/bulk"
+          }
+        },
+        {
+          "name": "Bulk confirm company fiscal profiles - empty list (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyIds\": []\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/fiscal-profiles/bulk"
+          }
+        },
+        {
+          "name": "Bulk confirm company fiscal profiles - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyIds\": [2147483647],\n  \"confirm\": true\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/companies/fiscal-profiles/bulk"
+          }
+        },
+        {
+          "name": "Mark fiscal obligation completed",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/2026-03-25/companies/{{companyId}}/complete"
+          }
+        },
+        {
+          "name": "Mark fiscal obligation completed - invalid code (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/INVALID_CODE/2026-03-25/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Mark fiscal obligation completed - invalid due date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/not-a-date/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Mark fiscal obligation completed - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/2026-03-25/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Reopen fiscal obligation completion",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.collectionVariables.get('companyId')) {",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/2026-03-25/companies/{{companyId}}/complete"
+          }
+        },
+        {
+          "name": "Reopen fiscal obligation completion - invalid code (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/INVALID_CODE/2026-03-25/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Reopen fiscal obligation completion - invalid due date (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/not-a-date/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Reopen fiscal obligation completion - unknown company (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar/obligations/D112_MONTHLY/2026-03-25/companies/2147483647/complete"
+          }
+        },
+        {
+          "name": "Get notification settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Never exposes snsSubscriptionArn', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body).to.not.have.property('snsSubscriptionArn');",
+                  "  pm.expect(body).to.have.property('snsStatus');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings"
+          }
+        },
+        {
+          "name": "Get notification settings - other accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/notification-settings"
+          }
+        },
+        {
+          "name": "Update notification settings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Updates leadDays safely', () => {",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.leadDays).to.eql([7, 3, 1]);",
+                  "  pm.expect(body).to.not.have.property('snsSubscriptionArn');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"snsEmailEnabled\": false,\n  \"autoNotifyUnconfirmedCompanies\": false,\n  \"leadDays\": [7, 3, 1]\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings"
+          }
+        },
+        {
+          "name": "Update notification settings - invalid leadDays (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"leadDays\": [99]\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings"
+          }
+        },
+        {
+          "name": "Resend SNS confirmation - no active subscription (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 when not pending', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings/resend-confirmation"
+          }
+        },
+        {
+          "name": "Send test SNS notification - not confirmed (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400 when not confirmed', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings/test"
+          }
+        }
+      ]
+    },
+    {
       "name": "Cleanup",
       "description": "Destructive requests, run last.",
       "item": [
@@ -3105,6 +3892,42 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/accountants/{{accountantId}}/anaf/connect"
+          }
+        },
+        {
+          "name": "Get fiscal calendar - no session (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar"
+          }
+        },
+        {
+          "name": "Get notification settings - no session (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/notification-settings"
           }
         }
       ]

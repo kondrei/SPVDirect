@@ -168,6 +168,7 @@ export function AppLayout() {
           title="Servicii SPV"
           onNavigate={close}
           items={[
+            { to: path('/calendar'), label: 'Calendar fiscal', icon: 'calendar' },
             { to: path('/spv'), label: 'Mesaje SPV', icon: 'download' },
             { to: path('/etransport'), label: 'e-Transport', icon: 'truck' },
           ]}

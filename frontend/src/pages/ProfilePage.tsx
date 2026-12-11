@@ -19,6 +19,7 @@ import { MIN_PASSWORD } from '../common/constants';
 import { SelectField } from '../components/SelectField';
 import { ProfessionalTitle } from '../api/enums';
 import { MfaCard } from './profile/MfaCard';
+import { NotificationSettingsCard } from './profile/NotificationSettingsCard';
 
 const PROFESSIONAL_TITLES: Record<ProfessionalTitle, string> = {
   expert_contabil: 'Expert contabil',
@@ -547,6 +548,7 @@ export function ProfilePage() {
         <ProfileForm profile={profile.data} />
         <PasswordCard />
         <MfaCard />
+        <NotificationSettingsCard />
         <AccountDataCard />
       </div>
     </>
