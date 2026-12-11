@@ -19,9 +19,9 @@ describe('FiscalCalendarController', () => {
   });
 
   it('attaches ParseIdPipe, ParseObligationCodePipe, and ParseIsoDatePipe to params', () => {
-    expect(paramPipes(FiscalCalendarController, 'getMonth', 'accountantId')).toEqual([
-      ParseIdPipe,
-    ]);
+    expect(
+      paramPipes(FiscalCalendarController, 'getCalendar', 'accountantId'),
+    ).toEqual([ParseIdPipe]);
     expect(
       paramPipes(FiscalCalendarController, 'getUpcoming', 'accountantId'),
     ).toEqual([ParseIdPipe]);
@@ -44,7 +44,7 @@ describe('FiscalCalendarController', () => {
 
   it('forwards calls with accountantId to FiscalCalendarService', async () => {
     const service = {
-      getMonthCalendar: vi.fn().mockResolvedValue({ year: 2026, month: 3 }),
+      getCalendar: vi.fn().mockResolvedValue({ page: 1, limit: 10, total: 0 }),
       getUpcoming: vi.fn().mockResolvedValue({ totalPendingObligations: 1 }),
       markCompleted: vi.fn().mockResolvedValue(undefined),
       unmarkCompleted: vi.fn().mockResolvedValue(undefined),
@@ -53,10 +53,11 @@ describe('FiscalCalendarController', () => {
       service as unknown as FiscalCalendarService,
     );
 
-    await controller.getMonth(4, { year: 2026, month: 3 });
-    expect(service.getMonthCalendar).toHaveBeenCalledWith(4, {
-      year: 2026,
-      month: 3,
+    await controller.getCalendar(4, { page: 2, limit: 10, search: '300' });
+    expect(service.getCalendar).toHaveBeenCalledWith(4, {
+      page: 2,
+      limit: 10,
+      search: '300',
     });
 
     await controller.getUpcoming(4, { days: 14 });

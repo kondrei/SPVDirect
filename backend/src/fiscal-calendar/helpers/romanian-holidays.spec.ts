@@ -1,6 +1,7 @@
 import { FiscalDeadlineRuleKind } from '../dto/fiscal-calendar.enums.js';
 import {
   addDaysIso,
+  addMonthsIso,
   computeDeadlineDate,
   daysBetweenIso,
   formatRoDate,
@@ -71,6 +72,8 @@ describe('romanian-holidays', () => {
     // 2026-03-24T22:30:00Z is 2026-03-25 00:30 EET in Bucharest
     expect(todayInBucharest(new Date('2026-03-24T22:30:00Z'))).toBe('2026-03-25');
     expect(addDaysIso('2026-02-28', 1)).toBe('2026-03-01');
+    expect(addMonthsIso('2026-03-25', 12)).toBe('2027-03-25');
+    expect(addMonthsIso('2024-02-29', 12)).toBe('2025-02-28');
     expect(daysBetweenIso('2026-03-18', '2026-03-25')).toBe(7);
     expect(formatRoDate('2026-03-25')).toBe('25.03.2026');
   });

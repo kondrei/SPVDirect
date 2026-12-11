@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { Link } from 'react-router';
 import {
   FiscalMatchStatus,
@@ -12,8 +12,9 @@ import {
   useUncompleteFiscalObligation,
 } from '../api/hooks/fiscalCalendar';
 import {
+  FISCAL_CALENDAR_PAGE_SIZE,
+  MAX_BULK_PROFILES,
   RECURRENCE_LABELS,
-  ROMANIAN_MONTHS,
 } from '../common/constants';
 import { EmptyState } from '../components/EmptyState';
 import { PageHead } from '../components/PageHead';
@@ -26,29 +27,18 @@ import {
   ButtonLink,
   Card,
   StatusBadge,
+  TextField,
 } from '../components/ui';
 import { useAppPath } from '../hooks/useAppPath';
 import { formatCui, formatDate, plural, pluralFirme } from '../lib/format';
 
-const MAX_BULK_PROFILES = 200;
-
-function shiftMonth(year: number, month: number, delta: number) {
-  const date = new Date(Date.UTC(year, month - 1 + delta, 1));
-  return {
-    year: date.getUTCFullYear(),
-    month: date.getUTCMonth() + 1,
-  };
-}
-
 export function FiscalCalendarPage() {
   const appPath = useAppPath();
-  const now = new Date();
-  const [period, setPeriod] = useState({
-    year: now.getFullYear(),
-    month: now.getMonth() + 1,
-  });
+  const [page, setPage] = useState(1);
   const [companyIdFilter, setCompanyIdFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<FiscalMatchStatus | ''>('');
+  const [searchInput, setSearchInput] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [bulkSuccess, setBulkSuccess] = useState<number | null>(null);
 
   const selectedCompanyId = companyIdFilter
@@ -57,12 +47,13 @@ export function FiscalCalendarPage() {
   const selectedStatus = statusFilter || undefined;
 
   const companies = useCompanies();
-  const calendar = useFiscalCalendar(
-    period.year,
-    period.month,
-    selectedCompanyId,
-    selectedStatus,
-  );
+  const calendar = useFiscalCalendar({
+    page,
+    limit: FISCAL_CALENDAR_PAGE_SIZE,
+    companyId: selectedCompanyId,
+    status: selectedStatus,
+    search: appliedSearch || undefined,
+  });
   const complete = useCompleteFiscalObligation();
   const uncomplete = useUncompleteFiscalObligation();
   const bulkConfirm = useBulkUpdateFiscalProfiles();
@@ -71,7 +62,12 @@ export function FiscalCalendarPage() {
   const activeIds = companyList
     .filter((c) => c.inactive !== true)
     .map((c) => c.id);
-  const years = [period.year - 1, period.year, period.year + 1];
+
+  const submitSearch = (e: SubmitEvent) => {
+    e.preventDefault();
+    setAppliedSearch(searchInput.trim());
+    setPage(1);
+  };
 
   const handleBulkConfirm = async () => {
     if (!activeIds.length) return;
@@ -89,12 +85,15 @@ export function FiscalCalendarPage() {
   };
 
   const toggleError = complete.error ?? uncomplete.error;
+  const total = calendar.data?.total ?? 0;
+  const lastPage = Math.max(1, calendar.data?.totalPages ?? 1);
+  const currentPage = calendar.data?.page ?? page;
 
   return (
     <>
       <PageHead
         title="Calendar fiscal ANAF"
-        context="Termenele fiscale calculate pe baza vectorului fiscal al firmelor, verificate cu calendarul ANAF."
+        context="Termenele fiscale pentru următoarele 12 luni, calculate pe baza vectorului fiscal al firmelor și verificate cu calendarul ANAF."
         actions={
           <ButtonLink to={appPath('/profile')} variant="secondary" icon="bell">
             Setări notificări AWS SNS
@@ -102,57 +101,16 @@ export function FiscalCalendarPage() {
         }
       />
 
-      <Card title="Filtrare perioadă și portofoliu">
+      <Card title="Filtrare portofoliu">
         <div className="fiscal-filters">
-          <div className="spv-row">
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Luna anterioară"
-              onClick={() => setPeriod((p) => shiftMonth(p.year, p.month, -1))}
-            >
-              ‹ Luna anterioară
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              aria-label="Luna următoare"
-              onClick={() => setPeriod((p) => shiftMonth(p.year, p.month, 1))}
-            >
-              Luna următoare ›
-            </Button>
-          </div>
-          <div className="form-row">
-            <SelectField
-              label="Luna"
-              value={String(period.month)}
-              onChange={(e) =>
-                setPeriod((p) => ({ ...p, month: Number(e.target.value) }))
-              }
-            >
-              {ROMANIAN_MONTHS.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectField>
-            <SelectField
-              label="Anul"
-              value={String(period.year)}
-              onChange={(e) =>
-                setPeriod((p) => ({ ...p, year: Number(e.target.value) }))
-              }
-            >
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </SelectField>
+          <form className="form-row" onSubmit={submitSearch}>
             <SelectField
               label="Firmă"
               value={companyIdFilter}
-              onChange={(e) => setCompanyIdFilter(e.target.value)}
+              onChange={(e) => {
+                setCompanyIdFilter(e.target.value);
+                setPage(1);
+              }}
             >
               <option value="">Toate firmele din portofoliu</option>
               {companyList.map((c) => (
@@ -164,15 +122,33 @@ export function FiscalCalendarPage() {
             <SelectField
               label="Stare obligație"
               value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(e.target.value as FiscalMatchStatus | '')
-              }
+              onChange={(e) => {
+                setStatusFilter(e.target.value as FiscalMatchStatus | '');
+                setPage(1);
+              }}
             >
               <option value="">Toate</option>
               <option value={FiscalMatchStatus.Pending}>Neîndeplinite</option>
               <option value={FiscalMatchStatus.Completed}>Depuse</option>
             </SelectField>
-          </div>
+            <TextField
+              label="Caută"
+              type="search"
+              placeholder="Formular, denumire, firmă sau CUI"
+              value={searchInput}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSearchInput(next);
+                if (!next.trim() && appliedSearch) {
+                  setAppliedSearch('');
+                  setPage(1);
+                }
+              }}
+            />
+            <Button type="submit" icon="search">
+              Caută
+            </Button>
+          </form>
           {companies.isError ? (
             <QueryError
               error={companies.error}
@@ -260,7 +236,8 @@ export function FiscalCalendarPage() {
                 icon="calendar"
                 title="Nicio obligație fiscală pentru filtrele selectate."
               >
-                Încercați altă lună sau schimbați filtrele de firmă și stare.
+                Încercați alt termen de căutare sau schimbați filtrele de firmă
+                și stare.
               </EmptyState>
             </Card>
           ) : (
@@ -304,7 +281,7 @@ export function FiscalCalendarPage() {
                     {deadline.companies.length === 0 ? (
                       <p className="small muted">
                         Nicio firmă din portofoliu nu are această obligație în
-                        luna selectată.
+                        intervalul selectat.
                       </p>
                     ) : (
                       <ul className="fiscal-company-list">
@@ -382,6 +359,29 @@ export function FiscalCalendarPage() {
               ))}
             </div>
           )}
+
+          {total > 0 ? (
+            <div className="spv-row">
+              <Button
+                size="sm"
+                disabled={currentPage <= 1}
+                onClick={() => setPage(Math.max(1, currentPage - 1))}
+              >
+                Anterioare
+              </Button>
+              <span className="muted">
+                Pagina {currentPage} din {lastPage} ·{' '}
+                {plural(total, 'termen', 'termene')}
+              </span>
+              <Button
+                size="sm"
+                disabled={currentPage >= lastPage}
+                onClick={() => setPage(currentPage + 1)}
+              >
+                Următoarele
+              </Button>
+            </div>
+          ) : null}
         </>
       )}
     </>

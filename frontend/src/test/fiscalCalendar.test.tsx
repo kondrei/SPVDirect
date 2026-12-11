@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FiscalDeliveryStatus,
+  FiscalMatchStatus,
   FiscalNotificationChannel,
   FiscalObligationCode,
   FiscalObligationRecurrence,
@@ -66,8 +67,12 @@ const PROFILE_VIEW = {
 };
 
 const CALENDAR_DATA: FiscalCalendarResponse = {
-  year: 2026,
-  month: 3,
+  fromDate: '2026-03-20',
+  toDate: '2027-03-20',
+  page: 1,
+  limit: 10,
+  total: 1,
+  totalPages: 1,
   totalCompanies: 2,
   unconfirmedCompanies: 1,
   autoNotifyUnconfirmedCompanies: false,
@@ -139,12 +144,9 @@ const NOTIFICATION_SETTINGS = {
 
 describe('Calendar fiscal, Vector fiscal & Notificări AWS SNS', () => {
   it('renders Calendar fiscal, toggles complete/uncomplete, surfaces errors, and confirms in bulk', async () => {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1;
     let bulkHeaders: HeadersInit | undefined;
     const bulkBody = vi.fn();
-    let calendarState = { ...CALENDAR_DATA, year, month };
+    let calendarState = { ...CALENDAR_DATA };
 
     const { calls } = renderApp('/accountants/1/calendar', {
       'GET /auth/me': { status: 200, body: ME },
@@ -161,7 +163,7 @@ describe('Calendar fiscal, Vector fiscal & Notificări AWS SNS', () => {
           },
         ],
       },
-      [`GET /accountants/1/fiscal-calendar?year=${year}&month=${month}`]: () => ({
+      'GET /accountants/1/fiscal-calendar?page=1&limit=10': () => ({
         status: 200,
         body: calendarState,
       }),
@@ -244,6 +246,149 @@ describe('Calendar fiscal, Vector fiscal & Notificări AWS SNS', () => {
         '1 firmă a fost confirmată pentru notificările programate.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('paginates 12-month deadlines, filters by search/company/status, and resets page to 1 on filter changes', async () => {
+    const page1Deadline = CALENDAR_DATA.deadlines[0];
+    const page2Deadline = {
+      ...page1Deadline,
+      obligationCode: FiscalObligationCode.D112Monthly,
+      formCode: 'Formularul 112',
+      title: 'Declarație privind contribuțiile sociale (lunar)',
+      dueDate: '2026-04-27',
+    };
+
+    const { calls } = renderApp('/accountants/1/calendar', {
+      'GET /auth/me': { status: 200, body: ME },
+      'GET /accountants/1/companies': { status: 200, body: [COMPANY] },
+      'GET /accountants/1/fiscal-calendar?page=1&limit=10': {
+        status: 200,
+        body: {
+          ...CALENDAR_DATA,
+          page: 1,
+          limit: 10,
+          total: 12,
+          totalPages: 2,
+          deadlines: [page1Deadline],
+        },
+      },
+      'GET /accountants/1/fiscal-calendar?page=2&limit=10': {
+        status: 200,
+        body: {
+          ...CALENDAR_DATA,
+          page: 2,
+          limit: 10,
+          total: 12,
+          totalPages: 2,
+          deadlines: [page2Deadline],
+        },
+      },
+      'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7': {
+        status: 200,
+        body: {
+          ...CALENDAR_DATA,
+          page: 1,
+          limit: 10,
+          total: 1,
+          totalPages: 1,
+          deadlines: [page1Deadline],
+        },
+      },
+      'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7&status=pending':
+        {
+          status: 200,
+          body: {
+            ...CALENDAR_DATA,
+            page: 1,
+            limit: 10,
+            total: 1,
+            totalPages: 1,
+            deadlines: [page1Deadline],
+          },
+        },
+      'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7&status=pending&search=112':
+        {
+          status: 200,
+          body: {
+            ...CALENDAR_DATA,
+            page: 1,
+            limit: 10,
+            total: 1,
+            totalPages: 1,
+            deadlines: [page2Deadline],
+          },
+        },
+    });
+
+    expect(
+      await screen.findByText('Pagina 1 din 2 · 12 termene'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Luna anterioară/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Luna')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Anul')).not.toBeInTheDocument();
+
+    const prevBtn = screen.getByRole('button', { name: 'Anterioare' });
+    const nextBtn = screen.getByRole('button', { name: 'Următoarele' });
+    expect(prevBtn).toBeDisabled();
+    expect(nextBtn).not.toBeDisabled();
+
+    // Navigate to page 2 and back via Anterioare
+    await userEvent.click(nextBtn);
+    expect(
+      await screen.findByText('Pagina 2 din 2 · 12 termene'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Formularul 112/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Următoarele' })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Anterioare' }));
+    expect(
+      await screen.findByText('Pagina 1 din 2 · 12 termene'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Anterioare' })).toBeDisabled();
+
+    // Go back to page 2, then verify changing company filter resets to page 1
+    await userEvent.click(screen.getByRole('button', { name: 'Următoarele' }));
+    expect(
+      await screen.findByText('Pagina 2 din 2 · 12 termene'),
+    ).toBeInTheDocument();
+
+    await userEvent.selectOptions(screen.getByLabelText('Firmă'), '7');
+    await waitFor(() => {
+      expect(calls).toContain(
+        'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7',
+      );
+    });
+    expect(
+      await screen.findByText('Pagina 1 din 1 · 1 termen'),
+    ).toBeInTheDocument();
+
+    // Changing status filter keeps page 1
+    await userEvent.selectOptions(
+      screen.getByLabelText('Stare obligație'),
+      FiscalMatchStatus.Pending,
+    );
+    await waitFor(() => {
+      expect(calls).toContain(
+        'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7&status=pending',
+      );
+    });
+
+    // Submitting search filter queries with search and page=1
+    const searchInput = screen.getByLabelText('Caută');
+    await userEvent.type(searchInput, '112');
+    await userEvent.click(screen.getByRole('button', { name: 'Caută' }));
+    await waitFor(() => {
+      expect(calls).toContain(
+        'GET /accountants/1/fiscal-calendar?page=1&limit=10&companyId=7&status=pending&search=112',
+      );
+    });
+    expect(await screen.findByText(/Formularul 112/i)).toBeInTheDocument();
+
+    // Clearing the search input resets appliedSearch immediately without submit
+    await userEvent.clear(searchInput);
+    expect(await screen.findByText(/Formularul 300/i)).toBeInTheDocument();
   });
 
   it('edits and confirms Vector fiscal with persistent notice and guards missing email on CompanyPage', async () => {

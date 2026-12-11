@@ -726,9 +726,21 @@ export interface FiscalCalendarDeadlineItem {
   completedCount: number;
 }
 
+export interface FiscalCalendarQuery {
+  page: number;
+  limit?: number;
+  companyId?: number;
+  status?: FiscalMatchStatus;
+  search?: string;
+}
+
 export interface FiscalCalendarResponse {
-  year: number;
-  month: number;
+  fromDate: string;
+  toDate: string;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
   totalCompanies: number;
   unconfirmedCompanies: number;
   autoNotifyUnconfirmedCompanies: boolean;

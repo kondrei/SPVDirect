@@ -27,11 +27,11 @@ export class FiscalCalendarController {
   constructor(private readonly fiscalCalendarService: FiscalCalendarService) {}
 
   @Get()
-  getMonth(
+  getCalendar(
     @Param('accountantId', ParseIdPipe) accountantId: number,
     @Query() query: FiscalCalendarQueryDto,
   ) {
-    return this.fiscalCalendarService.getMonthCalendar(accountantId, query);
+    return this.fiscalCalendarService.getCalendar(accountantId, query);
   }
 
   @Get('upcoming')

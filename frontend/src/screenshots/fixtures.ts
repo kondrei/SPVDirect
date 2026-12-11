@@ -372,8 +372,12 @@ export const UPCOMING_DEADLINES: UpcomingDeadlinesResponse = {
 };
 
 export const FISCAL_CALENDAR: FiscalCalendarResponse = {
-  year: 2026,
-  month: 10,
+  fromDate: '2026-10-22',
+  toDate: '2027-10-22',
+  page: 1,
+  limit: 10,
+  total: UPCOMING_DEADLINES.deadlines.length,
+  totalPages: 1,
   totalCompanies: COMPANIES.length,
   unconfirmedCompanies: 1,
   autoNotifyUnconfirmedCompanies: false,

@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../client';
-import type {
-  FiscalMatchStatus,
-  FiscalObligationCode,
-} from '../enums';
+import { FISCAL_CALENDAR_PAGE_SIZE } from '../../common/constants';
+import type { FiscalObligationCode } from '../enums';
 import type {
   BulkProfileUpdateInput,
   BulkProfileUpdateResult,
   CompanyFiscalProfile,
+  FiscalCalendarQuery,
   FiscalCalendarResponse,
   NotificationSettingsView,
   UpdateCompanyFiscalProfileInput,
@@ -17,27 +16,24 @@ import type {
 import { requirePath, useAccountantApiPath } from './accountantPath';
 import { keys } from './queryKeys';
 
-export function useFiscalCalendar(
-  year: number,
-  month: number,
-  companyId?: number,
-  status?: FiscalMatchStatus,
-) {
+export function useFiscalCalendar(query: FiscalCalendarQuery) {
   const qs = new URLSearchParams({
-    year: String(year),
-    month: String(month),
+    page: String(query.page),
+    limit: String(query.limit ?? FISCAL_CALENDAR_PAGE_SIZE),
   });
-  if (companyId) qs.set('companyId', String(companyId));
-  if (status) qs.set('status', status);
+  if (query.companyId) qs.set('companyId', String(query.companyId));
+  if (query.status) qs.set('status', query.status);
+  if (query.search) qs.set('search', query.search);
 
   const path = useAccountantApiPath(`/fiscal-calendar?${qs.toString()}`);
   return useQuery({
     queryKey: [
       ...keys.fiscalCalendar,
-      year,
-      month,
-      companyId ?? 'all',
-      status ?? 'all',
+      query.page,
+      query.limit ?? FISCAL_CALENDAR_PAGE_SIZE,
+      query.companyId ?? 'all',
+      query.status ?? 'all',
+      query.search ?? '',
     ],
     queryFn: () => api<FiscalCalendarResponse>(requirePath(path)),
     enabled: Boolean(path),

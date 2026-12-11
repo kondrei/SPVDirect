@@ -2781,7 +2781,7 @@
       "description": "Romanian ANAF fiscal obligations calendar, per-company fiscal profile (vector fiscal) with ANAF enrichment, completion tracking, and AWS SNS email notification settings.",
       "item": [
         {
-          "name": "Get fiscal calendar (2026-03)",
+          "name": "Get fiscal calendar (paginated)",
           "event": [
             {
               "listen": "test",
@@ -2789,10 +2789,14 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Returns calendar deadlines array', () => {",
+                  "pm.test('Returns paginated 12-month calendar deadlines', () => {",
                   "  const body = pm.response.json();",
-                  "  pm.expect(body.year).to.eql(2026);",
-                  "  pm.expect(body.month).to.eql(3);",
+                  "  pm.expect(body.page).to.eql(1);",
+                  "  pm.expect(body.limit).to.eql(10);",
+                  "  pm.expect(body.total).to.be.a('number');",
+                  "  pm.expect(body.totalPages).to.be.a('number');",
+                  "  pm.expect(body.fromDate).to.be.a('string');",
+                  "  pm.expect(body.toDate).to.be.a('string');",
                   "  pm.expect(body.deadlines).to.be.an('array');",
                   "});"
                 ]
@@ -2801,11 +2805,11 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?year=2026&month=3"
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=10"
           }
         },
         {
-          "name": "Get fiscal calendar - invalid month (400)",
+          "name": "Get fiscal calendar - invalid limit (400)",
           "event": [
             {
               "listen": "test",
@@ -2819,7 +2823,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?year=2026&month=13"
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=51"
           }
         },
         {
@@ -2855,7 +2859,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?year=2026&month=3&companyId=2147483647"
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/fiscal-calendar?page=1&limit=10&companyId=2147483647"
           }
         },
         {

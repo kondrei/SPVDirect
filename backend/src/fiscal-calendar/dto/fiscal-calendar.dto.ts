@@ -8,11 +8,16 @@ import {
   IsIn,
   IsInt,
   IsOptional,
+  IsString,
   Max,
+  MaxLength,
   Min,
 } from 'class-validator';
 import {
   ALLOWED_LEAD_DAYS,
+  FISCAL_CALENDAR_MAX_LIMIT,
+  FISCAL_CALENDAR_MAX_PAGE,
+  FISCAL_CALENDAR_MAX_SEARCH_LENGTH,
   MAX_BULK_PROFILES,
   MAX_UPCOMING_DAYS,
 } from './fiscal-calendar.constants.js';
@@ -28,17 +33,21 @@ const ALLOWED_LEAD_DAY_VALUES = [...ALLOWED_LEAD_DAYS];
 export class FiscalCalendarQueryDto {
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Anul trebuie să fie un număr întreg' })
-  @Min(2020, { message: 'Anul trebuie să fie cel puțin 2020' })
-  @Max(2100, { message: 'Anul trebuie să fie cel mult 2100' })
-  year?: number;
+  @IsInt({ message: 'Pagina trebuie să fie un număr întreg' })
+  @Min(1, { message: 'Pagina trebuie să fie cel puțin 1' })
+  @Max(FISCAL_CALENDAR_MAX_PAGE, {
+    message: `Pagina trebuie să fie cel mult ${FISCAL_CALENDAR_MAX_PAGE}`,
+  })
+  page?: number;
 
   @IsOptional()
   @Type(() => Number)
-  @IsInt({ message: 'Luna trebuie să fie un număr întreg' })
-  @Min(1, { message: 'Luna trebuie să fie între 1 și 12' })
-  @Max(12, { message: 'Luna trebuie să fie între 1 și 12' })
-  month?: number;
+  @IsInt({ message: 'Limita trebuie să fie un număr întreg' })
+  @Min(1, { message: 'Limita trebuie să fie cel puțin 1' })
+  @Max(FISCAL_CALENDAR_MAX_LIMIT, {
+    message: `Limita poate fi cel mult ${FISCAL_CALENDAR_MAX_LIMIT}`,
+  })
+  limit?: number;
 
   @IsOptional()
   @Type(() => Number)
@@ -50,6 +59,13 @@ export class FiscalCalendarQueryDto {
   @IsOptional()
   @IsEnum(FiscalMatchStatus, { message: 'Status obligație invalid' })
   status?: FiscalMatchStatus;
+
+  @IsOptional()
+  @IsString({ message: 'Termenul de căutare trebuie să fie text' })
+  @MaxLength(FISCAL_CALENDAR_MAX_SEARCH_LENGTH, {
+    message: `Termenul de căutare poate avea cel mult ${FISCAL_CALENDAR_MAX_SEARCH_LENGTH} de caractere`,
+  })
+  search?: string;
 }
 
 export class UpcomingCalendarQueryDto {

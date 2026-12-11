@@ -38,6 +38,15 @@ export function addDaysIso(isoDate: string, days: number): string {
   );
 }
 
+export function addMonthsIso(isoDate: string, months: number): string {
+  const { year, month, day } = parseIsoDateParts(isoDate);
+  const totalMonths = year * 12 + (month - 1) + months;
+  const targetYear = Math.floor(totalMonths / 12);
+  const targetMonth = (totalMonths % 12) + 1;
+  const targetDay = Math.min(day, daysInMonth(targetYear, targetMonth));
+  return formatIsoDate(targetYear, targetMonth, targetDay);
+}
+
 export function daysBetweenIso(fromIso: string, toIso: string): number {
   const from = parseIsoDateParts(fromIso);
   const to = parseIsoDateParts(toIso);

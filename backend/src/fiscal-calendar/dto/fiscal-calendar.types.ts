@@ -108,8 +108,12 @@ export interface FiscalCalendarDeadlineItem {
 }
 
 export interface FiscalCalendarResponse {
-  year: number;
-  month: number;
+  fromDate: string;
+  toDate: string;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
   totalCompanies: number;
   unconfirmedCompanies: number;
   autoNotifyUnconfirmedCompanies: boolean;

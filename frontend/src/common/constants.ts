@@ -44,6 +44,8 @@ export const IMPORT_PROBLEM_STATUSES: ReadonlySet<ImportStatus> = new Set([
 export const MAX_LOGO_BYTES = 512 * 1024;
 
 export const ACTIVITY_PAGE_SIZE = 6;
+export const FISCAL_CALENDAR_PAGE_SIZE = 10;
+export const MAX_BULK_PROFILES = 200;
 
 export const INCOME_TAX_REGIME_LABELS: Record<IncomeTaxRegime, string> = {
   [IncomeTaxRegime.Micro]: 'Impozit pe veniturile microîntreprinderilor',
@@ -90,21 +92,6 @@ export const LEAD_DAY_OPTIONS: readonly { days: number; label: string }[] = [
   { days: 7, label: 'Cu 7 zile înainte' },
   { days: 3, label: 'Cu 3 zile înainte' },
   { days: 1, label: 'Cu 1 zi înainte' },
-];
-
-export const ROMANIAN_MONTHS: readonly { value: number; label: string }[] = [
-  { value: 1, label: 'Ianuarie' },
-  { value: 2, label: 'Februarie' },
-  { value: 3, label: 'Martie' },
-  { value: 4, label: 'Aprilie' },
-  { value: 5, label: 'Mai' },
-  { value: 6, label: 'Iunie' },
-  { value: 7, label: 'Iulie' },
-  { value: 8, label: 'August' },
-  { value: 9, label: 'Septembrie' },
-  { value: 10, label: 'Octombrie' },
-  { value: 11, label: 'Noiembrie' },
-  { value: 12, label: 'Decembrie' },
 ];
 
 export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone }> = {

@@ -15,27 +15,31 @@ import {
 } from './fiscal-calendar.enums.js';
 
 describe('FiscalCalendar DTO validation', () => {
-  it('validates and coerces FiscalCalendarQueryDto numeric params', async () => {
+  it('validates and coerces FiscalCalendarQueryDto numeric and search params', async () => {
     const dto = plainToInstance(FiscalCalendarQueryDto, {
-      year: '2026',
-      month: '3',
+      page: '2',
+      limit: '10',
       companyId: '7',
       status: FiscalMatchStatus.Pending,
+      search: 'Formularul 300',
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
-    expect(dto.year).toBe(2026);
-    expect(dto.month).toBe(3);
+    expect(dto.page).toBe(2);
+    expect(dto.limit).toBe(10);
     expect(dto.companyId).toBe(7);
+    expect(dto.search).toBe('Formularul 300');
   });
 
-  it('rejects out-of-range month and unknown status', async () => {
+  it('rejects out-of-range page/limit, overly long search, and unknown status', async () => {
     const dto = plainToInstance(FiscalCalendarQueryDto, {
-      month: '13',
+      page: '0',
+      limit: '51',
       status: 'bogus',
+      search: 'x'.repeat(101),
     });
     const errors = await validate(dto);
-    expect(errors.length).toBeGreaterThanOrEqual(2);
+    expect(errors).toHaveLength(4);
   });
 
   it('validates UpdateCompanyFiscalProfileDto enums and rejects invalid ones', async () => {
