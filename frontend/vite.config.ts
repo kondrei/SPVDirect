@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'jsdom',
+      pool: 'vmThreads',
       setupFiles: ['./src/test/setup.ts'],
       css: false,
       testTimeout: 20000,

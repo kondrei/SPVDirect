@@ -23,7 +23,7 @@ For each route in scope, with `file:line`:
 6. **Docs.** The route is in the Postman collection (`postman/`), with its 400/401/403/404 cases where they apply, and in the README API table, with the same method and path.
 
 ## Limits
-Read-only: never start the server or call the API; never edit, stage or commit. Report only what you can point to.
+Read-only: never start the server or call the API; never edit, stage or commit; do not run `vitest`, `npm test`, `tsc`, `lint`, or `build` during audit. Report only what you can point to.
 
 ## Report
 1. A table: method, path, guards, throttle, param pipes, DTO, ownership (✓/✗), Postman, README.

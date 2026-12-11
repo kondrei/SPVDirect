@@ -23,7 +23,7 @@ For each migration, every check, with `file:line`:
 7. **Plain Postgres.** Nothing Supabase-only (roles, `auth.`/`storage.` schemas, RLS policies) that would break CI's empty database.
 
 ## Limits
-Read-only: never run `migration:run`/`revert` or connect to a database; never edit, stage or commit. Report only what you can point to.
+Read-only: never run `migration:run`/`revert` or connect to a database; never edit, stage or commit; do not run `vitest`, `npm test`, `tsc`, `lint`, or `build` during audit. Report only what you can point to.
 
 ## Report
 Findings, most severe first, each with:
