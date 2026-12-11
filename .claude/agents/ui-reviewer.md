@@ -22,7 +22,7 @@ With `file:line` for each:
 7. **Tests and screenshots.** Changed behaviour has a `*.test.tsx`. If the page is listed in `src/pages/landing/screenshots.ts` or the menu (`src/layout/`) changed, say that `npm run screenshots` must be re-run.
 
 ## Limits
-Read-only: never edit, stage or commit. You may run `npm run typecheck` or `npx vitest run <file>` in `frontend/` to confirm a suspicion. Report only what you can point to.
+Read-only: never edit, stage or commit. Do not run `vitest`, `tsc` or `build` during review — those run in the test step, and running them concurrently with other reviewers slows down the machine. Report only what you can point to in the source files.
 
 ## Report
 Findings, most severe first, each with `file:line`, a severity (**bug**, **a11y**, **rule**, **copy** or **nit**), what the user sees, and the fix (for Romanian copy, the exact replacement text).
