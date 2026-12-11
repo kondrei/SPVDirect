@@ -11,6 +11,7 @@ import {
   ANAF_CALENDAR_MAX_SHIFT_DAYS,
   ANAF_HTTP_TIMEOUT_MS,
   FISCAL_OBLIGATION_CATALOG,
+  HTML_ENTITY_MAP,
   ROMANIAN_MONTH_MAP,
   ROMANIAN_WEEKDAY_MAP,
 } from '../dto/fiscal-calendar.constants.js';
@@ -29,6 +30,7 @@ const DATE_VALUE_PATTERN = /<div\b[^>]*\bclass="date-value"[^>]*>([\s\S]*?)<\/di
 const COL0_CELL_PATTERN = /<td\b[^>]*\bdata-col="0"[^>]*>([\s\S]*?)<\/td>/gi;
 const YEAR_PATTERN = /\b(20\d{2})\b/;
 const NUMERIC_DATE_PATTERN = /\b(\d{2})\.(\d{2})\.(20\d{2})\b/;
+const HTML_ENTITY_PATTERN = /&(?:nbsp|amp|quot|#39);/g;
 
 const TEXT_DATE_PATTERN = new RegExp(
   `(?:\\b(${[...ROMANIAN_WEEKDAY_MAP.keys()].join('|')})\\s+)?\\b(\\d{1,2})\\s+(${[...ROMANIAN_MONTH_MAP.keys()].join('|')})(?:\\s+(20\\d{2}))?\\b`,
@@ -38,7 +40,7 @@ function normalizeAscii(raw: string): string {
   return raw.normalize('NFKD').replaceAll(/[\u0300-\u036F]/g, '');
 }
 
-function stripHtmlText(raw: string): string {
+export function stripHtmlText(raw: string): string {
   const withoutTags: string[] = [];
   let inTag = false;
   for (const ch of raw) {
@@ -53,10 +55,10 @@ function stripHtmlText(raw: string): string {
   }
   return withoutTags
     .join('')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&#39;', "'")
+    .replaceAll(
+      HTML_ENTITY_PATTERN,
+      (entity) => HTML_ENTITY_MAP.get(entity) ?? entity,
+    )
     .split(/\s+/)
     .filter(Boolean)
     .join(' ');

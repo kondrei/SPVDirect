@@ -107,6 +107,13 @@ export const ROMANIAN_MONTH_MAP: ReadonlyMap<string, number> = new Map([
   ['decembrie', 12],
 ]);
 
+export const HTML_ENTITY_MAP: ReadonlyMap<string, string> = new Map([
+  ['&nbsp;', ' '],
+  ['&amp;', '&'],
+  ['&quot;', '"'],
+  ['&#39;', "'"],
+]);
+
 export const FISCAL_OBLIGATION_CATALOG: readonly FiscalObligationDefinition[] = [
   {
     code: FiscalObligationCode.F097TvaIncasare,
