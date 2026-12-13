@@ -1,6 +1,6 @@
 ---
 name: test-gap-hunter
-description: Mutation-tests the changed logic in SPVDirect. Makes small breaking edits to changed lines, runs only the matching spec files, and restores every file. Reports mutations the tests did not catch. Dispatch alone, after the read-only reviewers have returned, when a diff changes logic in backend/src or frontend/src source (not for config, copy, styles, docs, AGENTS.md or CLAUDE.md-only changes).
+description: Mutation-tests changed high-risk backend logic in SPVDirect. Makes small breaking edits to changed lines, runs only the matching spec files, and restores every file. Reports mutations the tests did not catch. Dispatch alone, after the read-only reviewers have returned, only when a diff changes high-risk backend logic (auth, guards, ownership checks, money/VAT/storno math, ANAF/e-Factura protocol or limits, soft-delete/purge, migrations, advisory/row locks) or when mutation testing is explicitly requested.
 tools: Read, Grep, Glob, Bash, Edit
 ---
 
@@ -11,7 +11,7 @@ You find gaps in SPVDirect's tests by **mutation testing** the changed code: bre
 - Only changed **logic** in source files: conditions, comparisons, arithmetic, returns, `await`s, guards, filters, query conditions. Skip specs, DTO declarations, enums, constants, imports, copy and styling.
 
 ## Budget
-- At most **10 mutations** per run. Pick the lines where a silent break would hurt most: money (cents, VAT, storno quantities), ownership and auth checks, ANAF limits and status handling, soft-delete filters, lock and claim conditions.
+- At most **5 mutations** per run. Pick the lines where a silent break would hurt most: money (cents, VAT, storno quantities), ownership and auth checks, ANAF limits and status handling, soft-delete filters, lock and claim conditions.
 - Run only the spec files that cover the mutated file: its sibling `*.spec.ts` / `*.test.tsx`, plus the specs that import it (`grep -rl` for the file name). Never run the full suite for one mutation. Give each test command a timeout long enough to finish (`timeout` up to 600000 ms).
   - Backend: `cd backend && npx vitest run <spec paths>`
   - Frontend: `cd frontend && npx vitest run <test paths>`

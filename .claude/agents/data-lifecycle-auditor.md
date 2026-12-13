@@ -22,7 +22,7 @@ For each data item, find the code that handles it on each path, and cite it as `
 4. **Logs.** If it holds a person's name, email, phone, CNP or address and can reach a log line or an `api_logs` `details` value, its key is in `REDACTED_LOG_KEYS` (`common/constants.ts`). Activity `description` text naming a company or person is purged with the company (`PurgeJob`).
 
 ## Limits
-Read-only: run only read commands, never edit, stage or commit. Report only what you can point to in the code.
+Read-only: run only read commands, never edit, stage or commit; do not run `vitest`, `npm test`, `tsc`, `lint`, or `build` during audit. Report only what you can point to in the code.
 
 ## Report
 A table with one row per data item and one column per path (✓ with `file:line`, ✗, or n/a with the reason). Then the findings, most severe first, each with:

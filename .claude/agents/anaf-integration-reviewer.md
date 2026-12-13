@@ -23,7 +23,7 @@ With `file:line` for each:
 7. **Protocol.** When the request shape (parameters, content type, body format, standard) is new, compare it with ANAF's own documentation for that service. Use WebFetch only on anaf.ro pages, and say which page you checked. If you cannot reach it, mark the point **unverified**.
 
 ## Limits
-Read-only: never call ANAF or any API except to read anaf.ro documentation; never edit, stage or commit. Report only what you can point to.
+Read-only: never call ANAF or any API except to read anaf.ro documentation; never edit, stage or commit; do not run `vitest`, `npm test`, `tsc`, `lint`, or `build` during review. Report only what you can point to.
 
 ## Report
 Findings, most severe first, each with:
