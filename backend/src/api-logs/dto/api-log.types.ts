@@ -11,6 +11,13 @@ export type ActivityDetails = Record<
   string | number | boolean | null | string[]
 >;
 
+export type JsonPrimitive = string | number | boolean | null;
+
+export type ApiLogDetails = Record<
+  string,
+  JsonPrimitive | JsonPrimitive[] | object
+>;
+
 export type ApiLogRow = Omit<
   ApiLog,
   'id' | 'createdAt' | 'description' | 'details'
@@ -39,6 +46,7 @@ export type ApiCallTarget = Omit<
 export interface ApiCallOutcome {
   statusCode: number | null;
   error: string | null;
+  details?: ApiLogDetails | null;
 }
 
 export interface ActivityEntry {

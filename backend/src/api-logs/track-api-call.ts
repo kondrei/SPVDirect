@@ -11,9 +11,15 @@ export async function trackApiCall<T>(
   try {
     return await call(outcome);
   } finally {
+    const details =
+      target.details && outcome.details
+        ? { ...target.details, ...outcome.details }
+        : (outcome.details ?? target.details);
+
     await apiLogs.record({
       ...target,
       ...outcome,
+      ...(details === undefined ? {} : { details }),
       responseTimeMs: Math.round(performance.now() - started),
     });
   }

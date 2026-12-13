@@ -5,7 +5,7 @@ import {
   Index,
   PrimaryGeneratedColumn,
 } from 'typeorm';
-import type { ActivityDetails } from './dto/api-log.types.js';
+import type { ApiLogDetails } from './dto/api-log.types.js';
 
 @Entity('api_logs')
 @Index('idx_api_logs_activity', { synchronize: false })
@@ -48,7 +48,7 @@ export class ApiLog {
   description: string | null;
 
   @Column({ type: 'jsonb', nullable: true })
-  details: ActivityDetails | null;
+  details: ApiLogDetails | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

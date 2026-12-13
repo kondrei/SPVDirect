@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "question": "Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?",
+      "maxSources": 5
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 or 503 when not configured/indexed', () => pm.expect([200, 503]).to.include(pm.response.code));
+      if (pm.response.code === 200) {
+        pm.test('Answer shape', () => {
+          const body = pm.response.json();
+          pm.expect(body.answer).to.be.a('string');
+          pm.expect(body.citations).to.be.an('array');
+          pm.expect(body.disclaimer).to.be.a('string');
+        });
+      }
+    language: text/javascript
+order: 3000

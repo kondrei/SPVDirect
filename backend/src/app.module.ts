@@ -19,6 +19,7 @@ import { HealthController } from './health.controller.js';
 import { EfacturaModule } from './efactura/efactura.module.js';
 import { FiscalCalendarModule } from './fiscal-calendar/fiscal-calendar.module.js';
 import { InvoicesModule } from './invoices/invoices.module.js';
+import { LawAdvisorModule } from './law-advisor/law-advisor.module.js';
 import { OpenDataModule } from './open-data/open-data.module.js';
 import { PublicStatsModule } from './public-stats/public-stats.module.js';
 import { RepositoriesModule } from './database/repositories.module.js';
@@ -51,6 +52,7 @@ import { RepositoriesModule } from './database/repositories.module.js';
     AccountDeletionModule,
     InvoicesModule,
     EfacturaModule,
+    LawAdvisorModule,
     FiscalCalendarModule,
     ApiLogsModule,
     AnafModule,

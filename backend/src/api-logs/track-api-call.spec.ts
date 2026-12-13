@@ -38,4 +38,45 @@ describe('trackApiCall', () => {
       expect.objectContaining({ statusCode: null, error: 'ECONNRESET' }),
     );
   });
+
+  it('merges target.details and outcome.details when provided', async () => {
+    const record = vi.fn().mockResolvedValue(undefined);
+    await trackApiCall(
+      { record },
+      { ...target, details: { request: { model: 'gemini' } } },
+      (outcome) => {
+        outcome.statusCode = 200;
+        outcome.details = { response: { text: 'ok' } };
+        return Promise.resolve('done');
+      },
+    );
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: {
+          request: { model: 'gemini' },
+          response: { text: 'ok' },
+        },
+      }),
+    );
+  });
+
+  it('keeps target.details when the call throws before setting outcome.details', async () => {
+    const record = vi.fn().mockResolvedValue(undefined);
+    await expect(
+      trackApiCall(
+        { record },
+        { ...target, details: { request: { model: 'gemini' } } },
+        (outcome) => {
+          outcome.statusCode = 500;
+          outcome.error = 'HTTP 500';
+          return Promise.reject(new Error('fail'));
+        },
+      ),
+    ).rejects.toThrow('fail');
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        details: { request: { model: 'gemini' } },
+      }),
+    );
+  });
 });

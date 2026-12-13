@@ -16,6 +16,7 @@ Each backend module keeps its own `AGENTS.md` (with a `CLAUDE.md` pointer for Cl
 - `backend/src/companies/`: CUIs, soft delete, export, `PurgeJob`.
 - `backend/src/accountants/`: profile, account export and deletion.
 - `backend/src/invoices/`, `backend/src/efactura/`: fiscal invoices and storno; e-Factura upload, status and archive.
+- `backend/src/law-advisor/`: Romanian fiscal law RAG advisor (`pgvector` + Romanian FTS hybrid search, pluggable `LlmChatProvider` / `EmbeddingProvider` adapters, `npm run law:ingest`).
 - `backend/src/api-logs/`: activity log, scheduled-job logging, slow SQL.
 - `backend/src/common/`: mail, Supabase Storage, the Winston logger and redaction, shared helpers.
 - `backend/src/database/`: migrations and repositories. Also `public-stats/`, `open-data/`.

@@ -1,6 +1,15 @@
 import Joi from 'joi';
 import { NodeEnv, FileStorage, LogLevel } from './dto/env.enums.js';
 import { AnafEnvironment } from '../anaf/dto/anaf.enums.js';
+import {
+  DEFAULT_ANAF_COD_FISCAL_URL,
+  DEFAULT_GEMINI_EMBEDDING_MODEL,
+  DEFAULT_GEMINI_MODEL,
+} from '../law-advisor/dto/law-advisor.constants.js';
+import {
+  EmbeddingProviderName,
+  LlmProvider,
+} from '../law-advisor/dto/law-advisor.enums.js';
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -87,6 +96,19 @@ export const envValidationSchema = Joi.object({
     .uri()
     .default('https://data.gov.ro/api/3/action'),
 
+  LAW_ADVISOR_LLM_PROVIDER: Joi.string()
+    .valid(...Object.values(LlmProvider))
+    .default(LlmProvider.Gemini),
+  LAW_ADVISOR_EMBEDDING_PROVIDER: Joi.string()
+    .valid(...Object.values(EmbeddingProviderName))
+    .default(EmbeddingProviderName.Gemini),
+  LAW_ADVISOR_WEB_SEARCH_ENABLED: Joi.boolean().default(false),
+  GEMINI_API_KEY: Joi.string().empty(''),
+  GEMINI_MODEL: Joi.string().default(DEFAULT_GEMINI_MODEL),
+  GEMINI_EMBEDDING_MODEL: Joi.string().default(DEFAULT_GEMINI_EMBEDDING_MODEL),
+  ANAF_COD_FISCAL_URL: Joi.string()
+    .uri()
+    .default(DEFAULT_ANAF_COD_FISCAL_URL),
   FISCAL_NOTIFICATIONS_ENABLED: Joi.boolean().default(false),
   FISCAL_CALENDAR_SYNC_ENABLED: Joi.boolean().default(false),
   AWS_SNS_REGION: Joi.string()
@@ -183,6 +205,13 @@ export interface Env {
   SUPABASE_EFACTURA_BUCKET: string;
   EFACTURA_ARCHIVE_SYNC: boolean;
   DATA_GOV_RO_API_URL: string;
+  LAW_ADVISOR_LLM_PROVIDER: LlmProvider;
+  LAW_ADVISOR_EMBEDDING_PROVIDER: EmbeddingProviderName;
+  LAW_ADVISOR_WEB_SEARCH_ENABLED: boolean;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL: string;
+  GEMINI_EMBEDDING_MODEL: string;
+  ANAF_COD_FISCAL_URL: string;
   FISCAL_NOTIFICATIONS_ENABLED: boolean;
   FISCAL_CALENDAR_SYNC_ENABLED: boolean;
   AWS_SNS_REGION: string;

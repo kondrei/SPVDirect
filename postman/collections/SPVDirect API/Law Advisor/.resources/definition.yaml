@@ -1,0 +1,3 @@
+$kind: collection
+description: "Romanian fiscal law RAG advisor backed by indexed ANAF Codul Fiscal + Norme metodologice (`pgvector` + Romanian FTS hybrid search) and pluggable LLM providers."
+order: 8500

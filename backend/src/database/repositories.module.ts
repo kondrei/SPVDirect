@@ -32,6 +32,10 @@ import { FiscalCalendarOverrideRepository } from '../fiscal-calendar/repositorie
 import { FiscalNotificationDeliveryRepository } from '../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { Invoice } from '../invoices/invoice.entity.js';
 import { InvoiceRepository } from '../invoices/repositories/invoice.repository.js';
+import { LawChunk } from '../law-advisor/law-chunk.entity.js';
+import { LawDocument } from '../law-advisor/law-document.entity.js';
+import { LawChunkRepository } from '../law-advisor/repositories/law-chunk.repository.js';
+import { LawDocumentRepository } from '../law-advisor/repositories/law-document.repository.js';
 import { AdvisoryLockRepository } from './repositories/advisory-lock.repository.js';
 
 const REPOSITORIES = [
@@ -51,6 +55,8 @@ const REPOSITORIES = [
   FiscalCalendarOverrideRepository,
   FiscalNotificationDeliveryRepository,
   InvoiceRepository,
+  LawDocumentRepository,
+  LawChunkRepository,
   AdvisoryLockRepository,
 ];
 
@@ -74,6 +80,8 @@ const REPOSITORIES = [
       FiscalCalendarOverride,
       FiscalNotificationDelivery,
       Invoice,
+      LawDocument,
+      LawChunk,
     ]),
   ],
   providers: REPOSITORIES,
