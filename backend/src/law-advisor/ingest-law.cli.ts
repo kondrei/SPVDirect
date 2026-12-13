@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import { CqrsModule } from '@nestjs/cqrs';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from '../auth/auth.module.js';
 import { CommonModule } from '../common/common.module.js';
 import { Env, envValidationSchema } from '../config/env.validation.js';
 import { buildTypeOrmOptions } from '../config/typeorm.config.js';
@@ -26,7 +28,9 @@ import { LawIngestionService } from './services/law-ingestion.service.js';
         }),
     }),
     RepositoriesModule,
+    CqrsModule.forRoot(),
     CommonModule,
+    AuthModule,
     LawAdvisorModule,
   ],
 })

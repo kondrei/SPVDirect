@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { SnsSubscriptionStatus } from '../api/enums';
 import { recaptchaToken } from '../lib/recaptcha';
 import { ME, renderApp } from './render';
 
@@ -755,6 +756,19 @@ const profileApi = (extra: Parameters<typeof renderApp>[1] = {}) => ({
       emailEnabledAt: null,
       recoveryCodeAvailable: false,
       requestedMethod: null,
+    },
+  },
+  'GET /accountants/1/notification-settings': {
+    status: 200,
+    body: {
+      snsEmailEnabled: false,
+      snsConfigured: true,
+      snsStatus: SnsSubscriptionStatus.NotSubscribed,
+      accountantEmail: ME.email,
+      autoNotifyUnconfirmedCompanies: false,
+      leadDays: [7, 3, 1],
+      recentDeliveries: [],
+      updatedAt: null,
     },
   },
   ...extra,

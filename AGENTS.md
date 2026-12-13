@@ -94,6 +94,7 @@ Sonar rules live in two places: the SonarJS rules that need type information in 
 
 ## Working notes
 - Work on feature branches (`feat/...`, `fix/...`) and merge into `main` through GitHub PRs.
+- Never create commits or pull requests unless the user explicitly asks for them.
 
 ## Agent skills
 

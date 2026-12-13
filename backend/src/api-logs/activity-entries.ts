@@ -23,6 +23,8 @@ import type {
   ArchiveRef,
   CompanyRef,
   EfacturaArchiveSyncCounts,
+  FiscalCalendarNotifyCounts,
+  FiscalCalendarSyncCounts,
   InvoiceRef,
   JobEntry,
   PurgeCounts,
@@ -559,6 +561,127 @@ export function spvSyncCompleted(counts: SpvSyncCounts): JobEntry {
   return jobCompleted(
     ScheduledJob.SpvSync,
     `${plural(counts.connections, 'certificat sincronizat', 'certificate sincronizate')}, ${plural(counts.moved, 'document mutat', 'documente mutate')} în Storage`,
+    { ...counts },
+  );
+}
+
+export function companyFiscalProfileUpdated(
+  company: CompanyRef,
+): ActivityEntry {
+  return {
+    action: ActivityAction.CompanyFiscalProfileUpdated,
+    companyId: company.id,
+    description: `Vectorul fiscal a fost actualizat pentru ${firm(company)}`,
+    details: companyDetails(company),
+  };
+}
+
+export function notificationSettingsUpdated(
+  snsEmailEnabled: boolean,
+  autoNotifyUnconfirmedCompanies: boolean,
+): ActivityEntry {
+  return {
+    action: ActivityAction.NotificationSettingsUpdated,
+    description: 'Setările de notificări fiscale au fost actualizate',
+    details: { snsEmailEnabled, autoNotifyUnconfirmedCompanies },
+  };
+}
+
+export function fiscalObligationCompleted(
+  company: CompanyRef,
+  obligationCode: string,
+  dueDate: string,
+): ActivityEntry {
+  return {
+    action: ActivityAction.FiscalObligationCompleted,
+    companyId: company.id,
+    description: `Obligația ${obligationCode} (${dueDate}) marcată depusă pentru ${firm(company)}`,
+    details: { ...companyDetails(company), obligationCode, dueDate },
+  };
+}
+
+export function fiscalObligationReopened(
+  company: CompanyRef,
+  obligationCode: string,
+  dueDate: string,
+): ActivityEntry {
+  return {
+    action: ActivityAction.FiscalObligationReopened,
+    companyId: company.id,
+    description: `Obligația ${obligationCode} (${dueDate}) redeschisă pentru ${firm(company)}`,
+    details: { ...companyDetails(company), obligationCode, dueDate },
+  };
+}
+
+export function fiscalNotificationSent(
+  dueDate: string,
+  leadDays: number,
+  channel: string,
+  company?: CompanyRef,
+  automatic = false,
+): ActivityEntry {
+  const scope = company
+    ? `pentru firma ${firm(company)}`
+    : 'către contabil (rezumat AWS SNS)';
+  return {
+    action: ActivityAction.FiscalNotificationSent,
+    companyId: company?.id ?? null,
+    description: `Notificare fiscală trimisă ${scope} — termen ${dueDate}`,
+    details: {
+      ...(automatic ? { job: ScheduledJob.FiscalCalendarNotify } : {}),
+      ...(company ? companyDetails(company) : {}),
+      dueDate,
+      leadDays,
+      channel,
+    },
+  };
+}
+
+export function fiscalNotificationFailed(
+  dueDate: string,
+  leadDays: number,
+  channel: string,
+  err: unknown,
+  company?: CompanyRef,
+  automatic = false,
+): ActivityEntry {
+  const scope = company
+    ? `pentru firma ${firm(company)}`
+    : 'către contabil (AWS SNS)';
+  const safeError = (
+    err instanceof HttpException ? err.message : UNEXPECTED_JOB_ERROR
+  ).slice(0, MAX_JOB_ERROR_LENGTH);
+  return {
+    action: ActivityAction.FiscalNotificationFailed,
+    companyId: company?.id ?? null,
+    description: `Notificarea fiscală ${scope} (termen ${dueDate}) a eșuat: ${safeError}`,
+    details: {
+      ...(automatic ? { job: ScheduledJob.FiscalCalendarNotify } : {}),
+      ...(company ? companyDetails(company) : {}),
+      dueDate,
+      leadDays,
+      channel,
+      error: safeError,
+    },
+  };
+}
+
+export function fiscalCalendarNotifyCompleted(
+  counts: FiscalCalendarNotifyCounts,
+): JobEntry {
+  return jobCompleted(
+    ScheduledJob.FiscalCalendarNotify,
+    `${plural(counts.accountants, 'contabil verificat', 'contabili verificați')}, ${plural(counts.snsSent, 'rezumat SNS', 'rezumate SNS')}, ${plural(counts.clientEmailsSent, 'email client trimis', 'emailuri clienți trimise')}`,
+    { ...counts },
+  );
+}
+
+export function fiscalCalendarSyncCompleted(
+  counts: FiscalCalendarSyncCounts,
+): JobEntry {
+  return jobCompleted(
+    ScheduledJob.FiscalCalendarSync,
+    `${plural(counts.verified, 'termen verificat', 'termene verificate')} în calendarul ANAF ${counts.year}`,
     { ...counts },
   );
 }

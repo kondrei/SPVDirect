@@ -133,11 +133,32 @@ describe('GeminiChatProvider', () => {
         endpoint: 'generateContent:gemini-3.8-flash',
         statusCode: 200,
         error: null,
+        details: {
+          request: {
+            model: 'gemini-3.8-flash',
+            contents: 'Întrebare sensibilă client CUI 123',
+            systemInstruction: 'SYSTEM RULES',
+            temperature: 0.2,
+            enableWebSearch: true,
+            tools: [
+              { googleSearch: {} },
+              {
+                functionDeclarations: [
+                  {
+                    name: 'list_companies',
+                    description: 'List companies',
+                    parametersJsonSchema: { type: 'object', properties: {} },
+                  },
+                ],
+              },
+            ],
+          },
+          response: result,
+        },
       }),
     );
     const logged = JSON.stringify(recordLog.mock.calls);
     expect(logged).not.toContain('AIzaSySecretApiKeyValue1234567890');
-    expect(logged).not.toContain('CUI 123');
   });
 
   it('omits tools and googleSearch from config when web search is disabled and no tools are supplied', async () => {
@@ -204,6 +225,15 @@ describe('GeminiChatProvider', () => {
         service: ApiLogService.Gemini,
         statusCode: 500,
         error: 'HTTP 500',
+        details: {
+          request: {
+            model: 'gemini-3.8-flash',
+            contents: 'u',
+            systemInstruction: 'sys',
+            temperature: 0.2,
+            enableWebSearch: false,
+          },
+        },
       }),
     );
 

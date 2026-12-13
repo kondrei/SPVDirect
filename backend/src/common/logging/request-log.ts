@@ -44,14 +44,17 @@ export function requestLog(req: Request, res: Response, next: NextFunction) {
       (req.route as { path?: string } | undefined)?.path ?? req.path;
     const statusCode = res.writableFinished ? res.statusCode : null;
     const accountantId = ACCOUNTANT_PATH.exec(req.originalUrl)?.[1];
+    const error = errors.get(res);
     const entry = {
       message: `${req.method} ${route} ${statusCode ?? 'aborted'}`,
       method: req.method,
       route,
       statusCode,
       responseTimeMs: Math.round(performance.now() - started),
-      accountantId: accountantId ? Number(accountantId) : null,
-      error: errors.get(res) ?? null,
+      ...(accountantId === undefined
+        ? {}
+        : { accountantId: Number(accountantId) }),
+      ...(error === undefined ? {} : { error }),
     };
     if (statusCode !== null && statusCode >= 500) logger.error(entry);
     else if (statusCode === null || statusCode >= 400) logger.warn(entry);

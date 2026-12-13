@@ -10,4 +10,28 @@ export enum MailKind {
   EfacturaArchive = 'efactura-archive',
   MfaChanged = 'mfa-changed',
   MfaCode = 'mfa-code',
+  FiscalDeadlineClientReminder = 'fiscal-deadline-client-reminder',
+}
+
+export enum SnsSubscriptionStatus {
+  NotSubscribed = 'not_subscribed',
+  PendingConfirmation = 'pending_confirmation',
+  Confirmed = 'confirmed',
+}
+
+export enum SnsAwsError {
+  NotFound = 'NotFoundException',
+  InvalidParameter = 'InvalidParameterException',
+}
+
+export enum SnsOperation {
+  Subscribe = 'Subscribe',
+  GetSubscriptionAttributes = 'GetSubscriptionAttributes',
+  SetSubscriptionAttributes = 'SetSubscriptionAttributes',
+  Unsubscribe = 'Unsubscribe',
+  Publish = 'Publish',
+}
+
+export enum SnsBooleanAttr {
+  False = 'false',
 }

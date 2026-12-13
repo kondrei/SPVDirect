@@ -16,4 +16,6 @@ export enum AccountExportFile {
   Activity = 'activitate.csv',
   CompaniesFolder = 'firme',
   UnmatchedSpv = 'spv-fara-firma',
+  NotificationSettings = 'setari-notificari.json',
+  NotificationDeliveries = 'notificari-fiscale.json',
 }

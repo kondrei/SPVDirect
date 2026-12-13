@@ -16,6 +16,7 @@ import {
 } from '../../components/invoices/CompanyInvoicingCards';
 import { CopyField } from '../../components/CopyField';
 import { EmptyState } from '../../components/EmptyState';
+import { FiscalProfileCard } from '../../components/companies/FiscalProfileCard';
 import { PageHead } from '../../components/PageHead';
 import { QueryError } from '../../components/QueryError';
 import {
@@ -411,6 +412,7 @@ export function CompanyPage() {
           />
         </div>
       </div>
+      <FiscalProfileCard company={c} />
       <AnafDataCard company={c} />
     </>
   );

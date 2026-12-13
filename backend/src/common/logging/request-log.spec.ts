@@ -63,14 +63,33 @@ describe('requestLog', () => {
       },
       201,
     );
-    expect(log).toHaveBeenCalledWith({
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]?.[0]).toStrictEqual({
       message: 'POST /accountants/:accountantId/companies/:id 201',
       method: 'POST',
       route: '/accountants/:accountantId/companies/:id',
       statusCode: 201,
       responseTimeMs: expect.any(Number),
       accountantId: 2,
-      error: null,
+    });
+  });
+
+  it('omits accountantId and error when they are absent', () => {
+    call(
+      {
+        path: '/public/stats',
+        originalUrl: '/public/stats',
+        route: { path: '/public/stats' },
+      },
+      200,
+    );
+    expect(log).toHaveBeenCalledOnce();
+    expect(log.mock.calls[0]?.[0]).toStrictEqual({
+      message: 'GET /public/stats 200',
+      method: 'GET',
+      route: '/public/stats',
+      statusCode: 200,
+      responseTimeMs: expect.any(Number),
     });
   });
 
@@ -102,13 +121,15 @@ describe('requestLog', () => {
       400,
       new BadRequestException(['cui must be a string', 'name is empty']),
     );
-    expect(warn).toHaveBeenCalledWith(
-      expect.objectContaining({
-        statusCode: 400,
-        error: 'cui must be a string; name is empty',
-        accountantId: null,
-      }),
-    );
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toStrictEqual({
+      message: 'GET /accountants/:accountantId/companies 400',
+      method: 'GET',
+      route: '/accountants/:accountantId/companies',
+      statusCode: 400,
+      responseTimeMs: expect.any(Number),
+      error: 'cui must be a string; name is empty',
+    });
   });
 
   it('logs a server error as an error', () => {
@@ -116,6 +137,45 @@ describe('requestLog', () => {
     expect(error).toHaveBeenCalledWith(
       expect.objectContaining({ statusCode: 500, error: 'db down' }),
     );
+  });
+
+  it('logs both accountantId and error on an accountant-scoped error', () => {
+    call(
+      {
+        path: '/accountants/2/companies',
+        originalUrl: '/accountants/2/companies',
+        route: { path: '/accountants/:accountantId/companies' },
+      },
+      500,
+      new Error('db down'),
+    );
+    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls[0]?.[0]).toStrictEqual({
+      message: 'GET /accountants/:accountantId/companies 500',
+      method: 'GET',
+      route: '/accountants/:accountantId/companies',
+      statusCode: 500,
+      responseTimeMs: expect.any(Number),
+      accountantId: 2,
+      error: 'db down',
+    });
+  });
+
+  it('keeps an empty error message instead of omitting error', () => {
+    call(
+      { path: '/x', originalUrl: '/x', route: { path: '/x' } },
+      500,
+      new Error(''),
+    );
+    expect(error).toHaveBeenCalledOnce();
+    expect(error.mock.calls[0]?.[0]).toStrictEqual({
+      message: 'GET /x 500',
+      method: 'GET',
+      route: '/x',
+      statusCode: 500,
+      responseTimeMs: expect.any(Number),
+      error: '',
+    });
   });
 
   it('logs an unmatched path as it was requested', () => {

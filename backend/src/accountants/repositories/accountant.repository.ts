@@ -187,6 +187,18 @@ export class AccountantRepository {
     });
   }
 
+  async findActivePage(
+    afterId: number,
+    take: number,
+  ): Promise<Pick<Accountant, 'id' | 'email' | 'name'>[]> {
+    return this.accountantRepository.find({
+      select: { id: true, email: true, name: true },
+      where: { status: AccountStatus.Active, id: MoreThan(afterId) },
+      order: { id: 'ASC' },
+      take,
+    });
+  }
+
   async delete(id: number): Promise<void> {
     await this.accountantRepository.delete({ id });
   }

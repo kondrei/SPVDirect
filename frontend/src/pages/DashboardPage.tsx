@@ -11,6 +11,7 @@ import { ActivityCard } from '../components/ActivityCard';
 import { EmptyState } from '../components/EmptyState';
 import { PageHead } from '../components/PageHead';
 import { QueryError } from '../components/QueryError';
+import { UpcomingFiscalDeadlinesCard } from '../components/UpcomingFiscalDeadlinesCard';
 import {
   Alert,
   ButtonAnchor,
@@ -484,6 +485,8 @@ export function DashboardPage() {
           companiesOn={companiesOn}
         />
       </div>
+
+      <UpcomingFiscalDeadlinesCard />
 
       <ActivityCard companies={list} />
     </div>

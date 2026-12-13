@@ -22,6 +22,7 @@ export const INGEST_MAX_RETRIES = 4;
 export const INGEST_RETRY_BASE_MS = 1000;
 export const FETCH_LAW_TIMEOUT_MS = 60_000;
 export const GEMINI_REQUEST_TIMEOUT_MS = 45_000;
+export const GEMINI_TEMPERATURE = 0.2;
 
 export const QUESTION_MIN_LENGTH = 5;
 export const QUESTION_MAX_LENGTH = 1000;

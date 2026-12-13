@@ -5,7 +5,13 @@ import {
   AnafEnvironment,
   EfacturaDirection,
   EfacturaStandard,
+  FiscalDeliveryStatus,
+  FiscalNotificationChannel,
+  FiscalObligationCode,
+  FiscalObligationRecurrence,
+  FiscalProfileSource,
   ProfessionalTitle,
+  SnsSubscriptionStatus,
   UploadStatus,
 } from '../api/enums';
 import type {
@@ -19,10 +25,13 @@ import type {
   Company,
   EfacturaUpload,
   EfacturaUploadPage,
+  FiscalCalendarResponse,
   InvoicePage,
   InvoiceStats,
   InvoiceSummary,
+  NotificationSettingsView,
   SpvArchivePage,
+  UpcomingDeadlinesResponse,
 } from '../api/types';
 
 const ACCOUNTANT_ID = 1;
@@ -313,6 +322,92 @@ export const PROFILE: AccountantProfile = {
   updatedAt: STAMP,
 };
 
+export const UPCOMING_DEADLINES: UpcomingDeadlinesResponse = {
+  fromDate: '2026-10-21',
+  toDate: '2026-10-28',
+  totalPendingObligations: 2,
+  unconfirmedCompanies: 1,
+  autoNotifyUnconfirmedCompanies: false,
+  snsEmailEnabled: true,
+  snsStatus: SnsSubscriptionStatus.Confirmed,
+  deadlines: [
+    {
+      obligationCode: FiscalObligationCode.D300Monthly,
+      formCode: 'Formularul 300',
+      title: 'Decont de taxă pe valoarea adăugată (lunar)',
+      taxpayerCategory: 'Plătitori de TVA cu perioadă fiscală lunară',
+      legalBasis: 'Art. 323 Legea 227/2015',
+      recurrence: FiscalObligationRecurrence.Monthly,
+      dueDate: '2026-10-26',
+      overriddenByAnaf: false,
+      anafVerifiedAt: STAMP,
+      companies: [
+        {
+          companyId: 1,
+          companyName: COMPANIES[0].name,
+          cui: COMPANIES[0].cui,
+          completed: false,
+          completedAt: null,
+          notifyClientByEmail: true,
+          hasCompanyEmail: true,
+          source: FiscalProfileSource.Confirmed,
+          wouldAutoNotify: true,
+        },
+        {
+          companyId: 2,
+          companyName: COMPANIES[1].name,
+          cui: COMPANIES[1].cui,
+          completed: false,
+          completedAt: null,
+          notifyClientByEmail: false,
+          hasCompanyEmail: false,
+          source: FiscalProfileSource.Estimated,
+          wouldAutoNotify: false,
+        },
+      ],
+      pendingCount: 2,
+      completedCount: 0,
+    },
+  ],
+};
+
+export const FISCAL_CALENDAR: FiscalCalendarResponse = {
+  fromDate: '2026-10-22',
+  toDate: '2027-10-22',
+  page: 1,
+  limit: 10,
+  total: UPCOMING_DEADLINES.deadlines.length,
+  totalPages: 1,
+  totalCompanies: COMPANIES.length,
+  unconfirmedCompanies: 1,
+  autoNotifyUnconfirmedCompanies: false,
+  deadlines: UPCOMING_DEADLINES.deadlines,
+};
+
+export const NOTIFICATION_SETTINGS: NotificationSettingsView = {
+  snsEmailEnabled: true,
+  snsConfigured: true,
+  snsStatus: SnsSubscriptionStatus.Confirmed,
+  accountantEmail: ME.email,
+  autoNotifyUnconfirmedCompanies: false,
+  leadDays: [7, 3, 1],
+  recentDeliveries: [
+    {
+      id: 1,
+      companyId: null,
+      companyName: null,
+      dueDate: '2026-10-26',
+      leadDays: 7,
+      channel: FiscalNotificationChannel.SnsEmail,
+      status: FiscalDeliveryStatus.Sent,
+      matchedSummary: { totalCompanies: 2 },
+      error: null,
+      createdAt: STAMP,
+    },
+  ],
+  updatedAt: STAMP,
+};
+
 const prefix = `/accountants/${ACCOUNTANT_ID}`;
 
 export const SCREENSHOT_API: Record<string, unknown> = {
@@ -334,4 +429,7 @@ export const SCREENSHOT_API: Record<string, unknown> = {
     recoveryCodeAvailable: false,
     requestedMethod: null,
   },
+  [`${prefix}/fiscal-calendar/upcoming`]: UPCOMING_DEADLINES,
+  [`${prefix}/fiscal-calendar`]: FISCAL_CALENDAR,
+  [`${prefix}/notification-settings`]: NOTIFICATION_SETTINGS,
 };

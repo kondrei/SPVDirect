@@ -52,7 +52,18 @@ export type Status =
   | 'archived'
   | 'parseIncomplete'
   | 'issuedHere'
-  | 'creditNote';
+  | 'creditNote'
+  | 'fiscalConfirmed'
+  | 'fiscalEstimated'
+  | 'fiscalCompleted'
+  | 'fiscalPending'
+  | 'snsConfirmed'
+  | 'snsPending'
+  | 'snsInactive'
+  | 'clientEmailActive'
+  | 'deliverySending'
+  | 'deliverySent'
+  | 'deliveryFailed';
 
 export const STATUS: Record<
   Status,
@@ -87,6 +98,17 @@ export const STATUS: Record<
   parseIncomplete: { tone: 'warning', icon: 'alert', label: 'Citire incompletă' },
   issuedHere: { tone: 'brand', icon: 'invoice', label: 'Emisă în SPVDirect' },
   creditNote: { tone: 'warning', icon: 'alert', label: 'Notă de credit' },
+  fiscalConfirmed: { tone: 'success', icon: 'check', label: 'Vector confirmat' },
+  fiscalEstimated: { tone: 'warning', icon: 'alert', label: 'Estimat automat' },
+  fiscalCompleted: { tone: 'success', icon: 'check', label: 'Depusă' },
+  fiscalPending: { tone: 'warning', icon: 'clock', label: 'Neîndeplinită' },
+  snsConfirmed: { tone: 'success', icon: 'check', label: 'Abonament activ' },
+  snsPending: { tone: 'warning', icon: 'clock', label: 'Așteaptă confirmarea pe email' },
+  snsInactive: { tone: 'neutral', icon: 'bell', label: 'Dezactivat' },
+  clientEmailActive: { tone: 'brand', icon: 'bell', label: 'Email client activ' },
+  deliverySending: { tone: 'warning', icon: 'clock', label: 'În trimitere' },
+  deliverySent: { tone: 'success', icon: 'check', label: 'Trimis' },
+  deliveryFailed: { tone: 'danger', icon: 'alert', label: 'Eșuat' },
 };
 
 export function StatusBadge({

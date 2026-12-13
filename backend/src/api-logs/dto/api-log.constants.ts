@@ -29,4 +29,6 @@ export const JOB_LABELS: Record<ScheduledJob, string> = {
     'Retrimiterea cererilor de cont către administrator',
   [ScheduledJob.EfacturaArchiveSync]: 'Importul automat în arhiva e-Factura',
   [ScheduledJob.SpvSync]: 'Sincronizarea SPV',
+  [ScheduledJob.FiscalCalendarNotify]: 'Notificările pentru calendarul fiscal',
+  [ScheduledJob.FiscalCalendarSync]: 'Sincronizarea calendarului fiscal ANAF',
 };

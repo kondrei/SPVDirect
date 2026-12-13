@@ -14,6 +14,11 @@ export const keys = {
   publicStats: ['public-stats'] as const,
   spvArchive: ['spv-archive'] as const,
   activity: ['activity'] as const,
+  fiscalCalendar: ['fiscal-calendar'] as const,
+  fiscalCalendarUpcoming: ['fiscal-calendar-upcoming'] as const,
+  companyFiscalProfile: (id: number) =>
+    ['companies', id, 'fiscal-profile'] as const,
+  notificationSettings: ['notification-settings'] as const,
 };
 
 export function removeAccountData(qc: QueryClient): void {

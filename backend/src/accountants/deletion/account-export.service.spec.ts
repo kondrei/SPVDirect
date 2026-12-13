@@ -9,6 +9,10 @@ import { CompanyExportService } from '../../companies/deletion/company-export.se
 import type { CompanyExport } from '../../companies/dto/company.types.js';
 import type { ZipStream } from '../../companies/deletion/zip-stream.js';
 import type { CompaniesService } from '../../companies/services/companies.service.js';
+import type { AccountantNotificationSettings } from '../../fiscal-calendar/accountant-notification-settings.entity.js';
+import type { FiscalNotificationDelivery } from '../../fiscal-calendar/fiscal-notification-delivery.entity.js';
+import { AccountantNotificationSettingsRepository } from '../../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import type { AccountantsService } from '../services/accountants.service.js';
 import { AccountExportService } from './account-export.service.js';
 import type { ActivityLogsService } from '../../api-logs/activity-logs.service.js';
@@ -22,7 +26,10 @@ const COMPANIES = [
   { id: 8, accountantId: 1, cui: '456', name: 'BETA SRL' },
 ] as Company[];
 
-function setup() {
+function setup(
+  notificationSettings: Partial<AccountantNotificationSettings> | null = null,
+  digests: Partial<FiscalNotificationDelivery>[] = [],
+) {
   const accountants = {
     getProfile: vi.fn().mockResolvedValue({ id: 1, email: 'a@b.ro' }),
   };
@@ -66,6 +73,12 @@ function setup() {
       { id: 2, anafMessageId: '901', cif: '999' },
     ]),
   };
+  const notificationSettingsRepo = {
+    findOneBy: vi.fn().mockResolvedValue(notificationSettings),
+  };
+  const deliveryRepo = {
+    find: vi.fn().mockResolvedValue(digests),
+  };
   const activity = fakeActivityLogs();
   const service = new AccountExportService(
     accountants as unknown as AccountantsService,
@@ -76,8 +89,14 @@ function setup() {
     ),
     new SpvMessageRepository(messages as unknown as Repository<SpvMessage>),
     activity as unknown as ActivityLogsService,
+    new AccountantNotificationSettingsRepository(
+      notificationSettingsRepo as unknown as Repository<AccountantNotificationSettings>,
+    ),
+    new FiscalNotificationDeliveryRepository(
+      deliveryRepo as unknown as Repository<FiscalNotificationDelivery>,
+    ),
   );
-  return { service, accountants, writeCompany, messages, activity };
+  return { service, accountants, writeCompany, messages, deliveryRepo, activity };
 }
 
 async function unzip(result: CompanyExport): Promise<Record<string, string>> {
@@ -112,11 +131,46 @@ describe('AccountExportService', () => {
     expect(files['firme.csv']).toContain('7;123;ALFA SRL;firme/123;');
   });
 
+  it('includes setari-notificari.json without snsSubscriptionArn and notificari-fiscale.json when digests exist', async () => {
+    const { service, deliveryRepo } = setup(
+      {
+        accountantId: 1,
+        snsEmailEnabled: true,
+        snsSubscriptionArn: 'arn:aws:sns:eu-central-1:123:topic:secret-sub',
+        autoNotifyUnconfirmedCompanies: true,
+        leadDays: [7, 3],
+        createdAt: new Date('2026-10-01T00:00:00Z'),
+        updatedAt: new Date('2026-10-02T00:00:00Z'),
+      },
+      [{ id: 33, accountantId: 1, companyId: null, dueDate: '2026-03-25' }],
+    );
+    const files = await unzip(await service.export(1));
+    expect(files['setari-notificari.json']).toBeDefined();
+    expect(JSON.parse(files['notificari-fiscale.json'])).toHaveLength(1);
+    expect(deliveryRepo.find).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { accountantId: 1, companyId: IsNull() },
+      }),
+    );
+    const parsed = JSON.parse(files['setari-notificari.json']) as Record<
+      string,
+      unknown
+    >;
+    expect(parsed).toMatchObject({
+      accountantId: 1,
+      snsEmailEnabled: true,
+      autoNotifyUnconfirmedCompanies: true,
+      leadDays: [7, 3],
+    });
+    expect(parsed.snsSubscriptionArn).toBeUndefined();
+    expect(JSON.stringify(files)).not.toContain('arn:aws:sns');
+  });
+
   it('logs the export and adds the activity log with the accountant name', async () => {
     const { service, activity } = setup();
     activity.all.mockResolvedValue([
       {
-        id: 3,
+        id: 1,
         action: ActivityAction.InvoiceIssued,
         companyId: 7,
         description:

@@ -6,6 +6,12 @@ import type { SpvArchiveService } from '../../anaf/spv/services/spv-archive.serv
 import type { SpvMessage } from '../../anaf/spv/spv-message.entity.js';
 import type { EfacturaUpload } from '../../efactura/efactura-upload.entity.js';
 import type { EfacturaArchiveService } from '../../efactura/services/efactura-archive.service.js';
+import type { CompanyFiscalProfile } from '../../fiscal-calendar/company-fiscal-profile.entity.js';
+import type { CompanyObligationCompletion } from '../../fiscal-calendar/company-obligation-completion.entity.js';
+import type { FiscalNotificationDelivery } from '../../fiscal-calendar/fiscal-notification-delivery.entity.js';
+import { CompanyFiscalProfileRepository } from '../../fiscal-calendar/repositories/company-fiscal-profile.repository.js';
+import { CompanyObligationCompletionRepository } from '../../fiscal-calendar/repositories/company-obligation-completion.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import type { Invoice } from '../../invoices/invoice.entity.js';
 import type { InvoiceDeliveryService } from '../../invoices/services/invoice-delivery.service.js';
 import type { Company } from '../company.entity.js';
@@ -43,7 +49,11 @@ const INVOICE = {
   createdAt: new Date('2026-10-01T08:00:00Z'),
 } as unknown as Invoice;
 
-function setup() {
+function setup(
+  fiscalProfile: Partial<CompanyFiscalProfile> | null = null,
+  completions: Partial<CompanyObligationCompletion>[] = [],
+  deliveries: Partial<FiscalNotificationDelivery>[] = [],
+) {
   const spvBuilder = {
     where: vi.fn().mockReturnThis(),
     andWhere: vi.fn().mockReturnThis(),
@@ -112,6 +122,15 @@ function setup() {
       filename: 'factura-F1-55.zip',
     }),
   };
+  const fiscalProfileRepo = {
+    findOneBy: vi.fn().mockResolvedValue(fiscalProfile),
+  };
+  const completionRepo = {
+    find: vi.fn().mockResolvedValue(completions),
+  };
+  const notificationDeliveryRepo = {
+    find: vi.fn().mockResolvedValue(deliveries),
+  };
   const activity = fakeActivityLogs();
   const service = new CompanyExportService(
     companies as unknown as CompaniesService,
@@ -124,6 +143,15 @@ function setup() {
     spv as unknown as SpvArchiveService,
     efacturaArchive as unknown as EfacturaArchiveService,
     activity as unknown as ActivityLogsService,
+    new CompanyFiscalProfileRepository(
+      fiscalProfileRepo as unknown as Repository<CompanyFiscalProfile>,
+    ),
+    new CompanyObligationCompletionRepository(
+      completionRepo as unknown as Repository<CompanyObligationCompletion>,
+    ),
+    new FiscalNotificationDeliveryRepository(
+      notificationDeliveryRepo as unknown as Repository<FiscalNotificationDelivery>,
+    ),
   );
   return {
     service,
@@ -183,6 +211,24 @@ describe('CompanyExportService', () => {
     expect(files['efactura-arhiva/factura-F1-55.zip']).toBe('PK-archived');
     expect(spv.download).toHaveBeenCalledOnce();
     expect(spv.download).toHaveBeenCalledWith(1, 20);
+  });
+
+  it('includes vector-fiscal.json, obligatii-indeplinite.json, and notificari-fiscale.json when present', async () => {
+    const { service } = setup(
+      {
+        companyId: 7,
+        notifyClientByEmail: true,
+      },
+      [{ companyId: 7, dueDate: '2026-03-25' }],
+      [{ id: 12, companyId: 7, dueDate: '2026-03-25' }],
+    );
+    const files = await unzip((await service.export(1, 7)).content);
+    expect(JSON.parse(files['vector-fiscal.json'])).toMatchObject({
+      companyId: 7,
+      notifyClientByEmail: true,
+    });
+    expect(JSON.parse(files['obligatii-indeplinite.json'])).toHaveLength(1);
+    expect(JSON.parse(files['notificari-fiscale.json'])).toHaveLength(1);
   });
 
   it('reads only live rows of this accountant and company', async () => {

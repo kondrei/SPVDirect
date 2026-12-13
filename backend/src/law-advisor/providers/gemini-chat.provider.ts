@@ -10,6 +10,7 @@ import { trackApiCall } from '../../api-logs/track-api-call.js';
 import type { Env } from '../../config/env.validation.js';
 import {
   GEMINI_REQUEST_TIMEOUT_MS,
+  GEMINI_TEMPERATURE,
   LAW_ADVISOR_UNCONFIGURED_MESSAGE,
 } from '../dto/law-advisor.constants.js';
 import {
@@ -112,6 +113,14 @@ export class GeminiChatProvider extends LlmChatProvider {
     const client = this.requireClient();
     const model = this.configService.get('GEMINI_MODEL', { infer: true });
     const tools = buildGeminiTools(request);
+    const requestPayload = {
+      model,
+      contents: request.userPrompt,
+      systemInstruction: request.systemInstruction,
+      temperature: GEMINI_TEMPERATURE,
+      enableWebSearch: Boolean(request.enableWebSearch),
+      ...(tools ? { tools } : {}),
+    };
 
     return trackApiCall(
       this.apiLogsService,
@@ -122,6 +131,7 @@ export class GeminiChatProvider extends LlmChatProvider {
         service: ApiLogService.Gemini,
         method: ApiLogMethod.Post,
         endpoint: `${LawAdvisorOperation.GenerateAnswer}:${model}`,
+        details: { request: requestPayload },
       },
       async (outcome) => {
         try {
@@ -130,13 +140,13 @@ export class GeminiChatProvider extends LlmChatProvider {
             contents: request.userPrompt,
             config: {
               systemInstruction: request.systemInstruction,
-              temperature: 0.2,
+              temperature: GEMINI_TEMPERATURE,
               ...(tools ? { tools } : {}),
             },
           });
           outcome.statusCode = 200;
 
-          return {
+          const result: LlmAnswerResult = {
             text: response.text?.trim() ?? '',
             model,
             provider: LlmProvider.Gemini,
@@ -148,6 +158,8 @@ export class GeminiChatProvider extends LlmChatProvider {
             webSources: extractWebSources(response),
             toolCalls: extractToolCalls(response),
           };
+          outcome.details = { response: result };
+          return result;
         } catch (error) {
           outcome.statusCode = extractHttpStatus(error);
           outcome.error = extractSafeErrorMessage(error);

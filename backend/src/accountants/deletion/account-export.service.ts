@@ -16,6 +16,8 @@ import type { CompanyExport } from '../../companies/dto/company.types.js';
 import { toCsv, type CsvValue } from '../../companies/deletion/csv.js';
 import { ZipStream } from '../../companies/deletion/zip-stream.js';
 import { CompaniesService } from '../../companies/services/companies.service.js';
+import { AccountantNotificationSettingsRepository } from '../../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
+import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { AccountantsService } from '../services/accountants.service.js';
 import {
   ACTIVITY_HEADER,
@@ -34,6 +36,8 @@ export class AccountExportService {
     private readonly anafConnectionRepository: AnafConnectionRepository,
     private readonly spvMessageRepository: SpvMessageRepository,
     private readonly activityLogsService: ActivityLogsService,
+    private readonly accountantNotificationSettingsRepository: AccountantNotificationSettingsRepository,
+    private readonly fiscalNotificationDeliveryRepository: FiscalNotificationDeliveryRepository,
   ) {}
 
   async export(accountantId: number, now = new Date()): Promise<CompanyExport> {
@@ -44,12 +48,44 @@ export class AccountExportService {
       zip,
       `account ${accountantId}`,
       async (errors) => {
-        const [companies, connections, activity] = await Promise.all([
+        const [
+          companies,
+          connections,
+          activity,
+          notificationSettings,
+          notificationDeliveries,
+        ] = await Promise.all([
           this.companiesService.list(accountantId),
           this.anafConnectionRepository.listInOrder(accountantId),
           this.activityLogsService.all(accountantId),
+          this.accountantNotificationSettingsRepository.findByAccountantId(
+            accountantId,
+          ),
+          this.fiscalNotificationDeliveryRepository.findAccountantDigests(
+            accountantId,
+          ),
         ]);
         zip.add(AccountExportFile.Profile, json(profile));
+        if (notificationSettings) {
+          zip.add(
+            AccountExportFile.NotificationSettings,
+            json({
+              accountantId: notificationSettings.accountantId,
+              snsEmailEnabled: notificationSettings.snsEmailEnabled,
+              autoNotifyUnconfirmedCompanies:
+                notificationSettings.autoNotifyUnconfirmedCompanies,
+              leadDays: notificationSettings.leadDays,
+              createdAt: notificationSettings.createdAt,
+              updatedAt: notificationSettings.updatedAt,
+            }),
+          );
+        }
+        if (notificationDeliveries.length > 0) {
+          zip.add(
+            AccountExportFile.NotificationDeliveries,
+            json(notificationDeliveries),
+          );
+        }
         zip.add(
           AccountExportFile.Connections,
           toCsv(

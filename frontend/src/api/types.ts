@@ -1,4 +1,31 @@
-import { BulkCreateStatus, AnafConnectionStatus, AnafConnectionSource, ProfessionalTitle, VatCategory, Currency, PaymentMethod, BuyerSource, UploadStatus, EfacturaStandard, AnafEnvironment, ActivityAction, MfaMethod, MessageFilter, EfacturaDirection, ImportStatus } from './enums';
+import {
+  ActivityAction,
+  AnafConnectionSource,
+  AnafConnectionStatus,
+  AnafEnvironment,
+  BulkCreateStatus,
+  BuyerSource,
+  Currency,
+  EfacturaDirection,
+  EfacturaStandard,
+  FiscalDeliveryStatus,
+  FiscalMatchStatus,
+  FiscalNotificationChannel,
+  FiscalObligationCode,
+  FiscalObligationRecurrence,
+  FiscalProfileSource,
+  ImportStatus,
+  IncomeTaxRegime,
+  MessageFilter,
+  MfaMethod,
+  PaymentMethod,
+  PayrollPeriod,
+  ProfessionalTitle,
+  SnsSubscriptionStatus,
+  UploadStatus,
+  VatCategory,
+  VatFilingPeriod,
+} from './enums';
 export interface Accountant {
   id: number;
   email: string;
@@ -615,3 +642,150 @@ export interface ActivityPage {
   page: number;
   pageSize: number;
 }
+
+export interface CompanyFiscalProfile {
+  companyId: number;
+  companyName: string;
+  companyCui: string;
+  companyEmail: string | null;
+  inactive: boolean;
+  vatPayer: boolean;
+  vatOnCollection: boolean;
+  caenCode: string | null;
+  incomeTaxRegime: IncomeTaxRegime;
+  vatFilingPeriod: VatFilingPeriod;
+  payrollPeriod: PayrollPeriod;
+  hasIntracommunityOps: boolean;
+  hasOss: boolean;
+  hasExcise: boolean;
+  agricSpecialRegime: boolean;
+  cultRegime: boolean;
+  bilantEmployeesHint: number | null;
+  bilantTurnoverHint: number | null;
+  notifyClientByEmail: boolean;
+  source: FiscalProfileSource;
+  profileConfirmedAt: string | null;
+  anafEnrichedAt: string | null;
+  updatedAt: string | null;
+}
+
+export interface UpdateCompanyFiscalProfileInput {
+  incomeTaxRegime?: IncomeTaxRegime;
+  vatFilingPeriod?: VatFilingPeriod;
+  payrollPeriod?: PayrollPeriod;
+  hasIntracommunityOps?: boolean;
+  hasOss?: boolean;
+  hasExcise?: boolean;
+  agricSpecialRegime?: boolean;
+  cultRegime?: boolean;
+  notifyClientByEmail?: boolean;
+  confirm?: boolean;
+}
+
+export interface BulkProfileUpdateInput {
+  companyIds: number[];
+  incomeTaxRegime?: IncomeTaxRegime;
+  vatFilingPeriod?: VatFilingPeriod;
+  payrollPeriod?: PayrollPeriod;
+  hasIntracommunityOps?: boolean;
+  hasOss?: boolean;
+  hasExcise?: boolean;
+  notifyClientByEmail?: boolean;
+  confirm?: boolean;
+}
+
+export interface BulkProfileUpdateResult {
+  updated: CompanyFiscalProfile[];
+  count: number;
+}
+
+export interface FiscalCalendarCompanyMatch {
+  companyId: number;
+  companyName: string;
+  cui: string;
+  completed: boolean;
+  completedAt: string | null;
+  notifyClientByEmail: boolean;
+  hasCompanyEmail: boolean;
+  source: FiscalProfileSource;
+  wouldAutoNotify: boolean;
+}
+
+export interface FiscalCalendarDeadlineItem {
+  obligationCode: FiscalObligationCode;
+  formCode: string;
+  title: string;
+  taxpayerCategory: string;
+  legalBasis: string;
+  recurrence: FiscalObligationRecurrence;
+  dueDate: string;
+  overriddenByAnaf: boolean;
+  anafVerifiedAt: string | null;
+  companies: FiscalCalendarCompanyMatch[];
+  pendingCount: number;
+  completedCount: number;
+}
+
+export interface FiscalCalendarQuery {
+  page: number;
+  limit?: number;
+  companyId?: number;
+  status?: FiscalMatchStatus;
+  search?: string;
+}
+
+export interface FiscalCalendarResponse {
+  fromDate: string;
+  toDate: string;
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  totalCompanies: number;
+  unconfirmedCompanies: number;
+  autoNotifyUnconfirmedCompanies: boolean;
+  deadlines: FiscalCalendarDeadlineItem[];
+}
+
+export interface UpcomingDeadlinesResponse {
+  fromDate: string;
+  toDate: string;
+  totalPendingObligations: number;
+  unconfirmedCompanies: number;
+  autoNotifyUnconfirmedCompanies: boolean;
+  snsEmailEnabled: boolean;
+  snsStatus: SnsSubscriptionStatus;
+  deadlines: FiscalCalendarDeadlineItem[];
+}
+
+export interface RecentDeliveryView {
+  id: number;
+  companyId: number | null;
+  companyName: string | null;
+  dueDate: string;
+  leadDays: number;
+  channel: FiscalNotificationChannel;
+  status: FiscalDeliveryStatus;
+  matchedSummary: Record<string, unknown>;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface NotificationSettingsView {
+  snsEmailEnabled: boolean;
+  snsConfigured: boolean;
+  snsStatus: SnsSubscriptionStatus;
+  accountantEmail: string;
+  autoNotifyUnconfirmedCompanies: boolean;
+  leadDays: number[];
+  recentDeliveries: RecentDeliveryView[];
+  updatedAt: string | null;
+}
+
+export interface UpdateNotificationSettingsInput {
+  snsEmailEnabled?: boolean;
+  autoNotifyUnconfirmedCompanies?: boolean;
+  leadDays?: number[];
+}
+
+export type FiscalCalendarStatusFilter = FiscalMatchStatus | '';
