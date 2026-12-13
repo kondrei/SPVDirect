@@ -87,6 +87,7 @@ function BulkResults({
           caption="Rezultatul adăugării"
           rowKey={(r) => r.cui}
           rows={results}
+          stack
           columns={[
             {
               key: 'cui',

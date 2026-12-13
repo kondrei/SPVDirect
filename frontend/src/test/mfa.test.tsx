@@ -410,6 +410,7 @@ describe('two-step verification chosen at registration', () => {
     expect(await screen.findByLabelText(/Nu acum/)).toBeChecked();
     await user.type(screen.getByLabelText('Email'), 'ana@cabinet.ro');
     await user.type(screen.getByLabelText('Parolă'), 'a-long-password');
+    await user.type(screen.getByLabelText('Confirmă parola'), 'a-long-password');
     await user.click(screen.getByLabelText(/Cod pe email/));
     await user.click(screen.getByRole('button', { name: 'Trimite cererea' }));
     expect(await screen.findByText(/La prima autentificare vă ghidăm/)).toHaveTextContent('(cod pe email)');

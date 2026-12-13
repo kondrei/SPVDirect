@@ -1,5 +1,6 @@
 import {
   useId,
+  useState,
   type InputHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
@@ -14,6 +15,32 @@ export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   icon?: IconName;
 }
 
+const PASSWORD_ATTRS = {
+  spellCheck: false,
+  autoCapitalize: 'none',
+  autoCorrect: 'off',
+} as const;
+
+function VisibilityToggle({
+  visible,
+  disabled,
+  onToggle,
+}: Readonly<{ visible: boolean; disabled?: boolean; onToggle: () => void }>) {
+  const label = visible ? 'Ascunde parola' : 'Arată parola';
+  return (
+    <button
+      type="button"
+      className="spv-input-toggle"
+      aria-label={label}
+      title={label}
+      disabled={disabled}
+      onClick={onToggle}
+    >
+      <Icon name={visible ? 'eyeOff' : 'eye'} />
+    </button>
+  );
+}
+
 export function TextField({
   label,
   hint,
@@ -22,14 +49,19 @@ export function TextField({
   icon,
   className,
   id,
+  type,
   ...rest
 }: Readonly<TextFieldProps>) {
   const auto = useId();
   const inputId = id ?? auto;
   const hintId = `${inputId}-hint`;
+  const isPassword = type === 'password';
+  const [visible, setVisible] = useState(false);
   const input = (
     <input
       {...rest}
+      {...(isPassword ? PASSWORD_ATTRS : null)}
+      type={isPassword && visible ? 'text' : type}
       id={inputId}
       className={cx('spv-input', mono && 'spv-input-mono')}
       aria-invalid={error ? true : undefined}
@@ -43,10 +75,22 @@ export function TextField({
           {label}
         </label>
       ) : null}
-      {icon ? (
-        <div className="spv-input-wrap">
-          <Icon name={icon} />
+      {icon || isPassword ? (
+        <div
+          className={cx(
+            'spv-input-wrap',
+            isPassword && 'spv-input-has-toggle',
+          )}
+        >
+          {icon ? <Icon name={icon} /> : null}
           {input}
+          {isPassword ? (
+            <VisibilityToggle
+              visible={visible}
+              disabled={rest.disabled}
+              onToggle={() => setVisible((v) => !v)}
+            />
+          ) : null}
         </div>
       ) : (
         input
