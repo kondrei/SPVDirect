@@ -341,7 +341,7 @@ function ArchiveCard() {
       render: (m) => (m.type ? <Badge tone="brand">{m.type}</Badge> : '—'),
     },
     { key: 'cif', header: 'CIF/CNP', mono: true },
-    { key: 'details', header: 'Detalii' },
+    { key: 'details', header: 'Detalii', wide: true },
     {
       key: 'requestId',
       header: 'Solicitare',
@@ -406,6 +406,7 @@ function ArchiveCard() {
           columns={columns}
           rows={archive.data.items}
           rowKey={(m) => m.id}
+          stack
         />
         <div className="spv-row">
           <Button

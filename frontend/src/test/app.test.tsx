@@ -285,6 +285,7 @@ describe('session', () => {
     await user.type(await screen.findByLabelText('Nume'), 'Ana Pop');
     await user.type(screen.getByLabelText('Email'), 'ana@cabinet.ro');
     await user.type(screen.getByLabelText('Parolă'), 'a-long-password');
+    await user.type(screen.getByLabelText('Confirmă parola'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'Trimite cererea' }));
     expect(
       await screen.findByText('Contul așteaptă aprobarea'),
@@ -301,6 +302,32 @@ describe('session', () => {
     expect(screen.getByRole('tab', { name: 'Autentificare' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('blocks the registration when the two passwords differ', async () => {
+    const user = userEvent.setup();
+    const { calls } = renderApp('/?auth=register', {
+      'GET /auth/me': { status: 401 },
+    });
+    await user.type(await screen.findByLabelText('Email'), 'ana@cabinet.ro');
+    await user.type(screen.getByLabelText('Parolă'), 'a-long-password');
+    await user.type(screen.getByLabelText('Confirmă parola'), 'another-password');
+    await user.click(screen.getByRole('button', { name: 'Trimite cererea' }));
+    expect(await screen.findByText('Parolele nu coincid.')).toBeInTheDocument();
+    expect(calls).not.toContain('POST /auth/register');
+    expect(recaptchaToken).not.toHaveBeenCalledWith('register');
+  });
+
+  it('shows and hides the password with the eye button', async () => {
+    const user = userEvent.setup();
+    renderApp('/?auth=register', { 'GET /auth/me': { status: 401 } });
+    const field = await screen.findByLabelText('Parolă');
+    expect(field).toHaveAttribute('type', 'password');
+    const toggles = screen.getAllByRole('button', { name: 'Arată parola' });
+    await user.click(toggles[0]);
+    expect(field).toHaveAttribute('type', 'text');
+    await user.click(screen.getByRole('button', { name: 'Ascunde parola' }));
+    expect(field).toHaveAttribute('type', 'password');
+  });
+
   it('does not register when reCAPTCHA cannot load', async () => {
     const user = userEvent.setup();
     vi.mocked(recaptchaToken).mockRejectedValueOnce(
@@ -311,6 +338,7 @@ describe('session', () => {
     });
     await user.type(await screen.findByLabelText('Email'), 'ana@cabinet.ro');
     await user.type(screen.getByLabelText('Parolă'), 'a-long-password');
+    await user.type(screen.getByLabelText('Confirmă parola'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'Trimite cererea' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Verificarea anti-robot nu s-a putut încărca.',

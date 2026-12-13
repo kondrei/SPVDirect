@@ -219,14 +219,16 @@ function RegisterForm({ onDone }: Readonly<{ onDone: () => void }>) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [mfaMethod, setMfaMethod] = useState<MfaFactor | null>(null);
   const [touched, setTouched] = useState(false);
-  const tooShort = password.length > 0 && password.length < MIN_PASSWORD;
+  const tooShort = password.length < MIN_PASSWORD;
+  const mismatch = confirmPassword !== password;
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (password.length < MIN_PASSWORD) return;
+    if (tooShort || mismatch) return;
     register.mutate({
       email: email.trim(),
       password,
@@ -277,10 +279,20 @@ function RegisterForm({ onDone }: Readonly<{ onDone: () => void }>) {
         onChange={(e) => setPassword(e.target.value)}
         hint={`Cel puțin ${MIN_PASSWORD} caractere.`}
         error={
-          touched && (tooShort || password.length === 0)
+          touched && tooShort
             ? `Parola trebuie să aibă cel puțin ${MIN_PASSWORD} caractere.`
             : undefined
         }
+      />
+      <TextField
+        label="Confirmă parola"
+        type="password"
+        autoComplete="new-password"
+        required
+        maxLength={200}
+        value={confirmPassword}
+        onChange={(e) => setConfirmPassword(e.target.value)}
+        error={touched && mismatch ? 'Parolele nu coincid.' : undefined}
       />
       <fieldset className="mfa-methods">
         <legend className="spv-field-label">Autentificare în doi pași (opțional)</legend>

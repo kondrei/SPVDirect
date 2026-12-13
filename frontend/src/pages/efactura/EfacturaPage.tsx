@@ -222,6 +222,7 @@ export function EfacturaPage() {
     {
       key: 'status',
       header: 'Stare',
+      wide: true,
       render: (u) => (
         <>
           <EfacturaStatusBadge status={u.status} />
@@ -287,6 +288,7 @@ export function EfacturaPage() {
           columns={columns}
           rows={uploads.data.items}
           rowKey={(u) => u.id}
+          stack
         />
         <div className="spv-row">
           <Button

@@ -237,6 +237,7 @@ function WithoutCertificateCard({
         caption="Firme fără certificat"
         rowKey={(r) => r.id}
         rows={withoutCert.slice(0, 8)}
+        stack
         columns={[
           {
             key: 'name',
