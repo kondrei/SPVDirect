@@ -28,9 +28,13 @@ import {
 import type {
   HybridSearchHit,
   LawAdvisorAnswer,
+  LawAdvisorStreamCallbacks,
   LawCitation,
   LawCorpusMetadata,
   LawSourceSummary,
+  LlmAnswerResult,
+  LlmChatMetadata,
+  PreparedLawAdvisorAsk,
 } from '../dto/law-advisor.types.js';
 import { dedupeHits, stripChunkLocationPrefix } from '../helpers/dedupe-hits.js';
 import { extractLegalYears } from '../helpers/law-edition.js';
@@ -241,6 +245,56 @@ function mapCitations(hits: readonly HybridSearchHit[]): LawCitation[] {
   }));
 }
 
+function buildUserPrompt(prepared: PreparedLawAdvisorAsk): string {
+  return [
+    'CONTEXT LEGISLATIV:',
+    formatCorpusHeader(
+      prepared.corpus,
+      prepared.questionYears,
+      prepared.warnings,
+    ),
+    '',
+    formatContextBlock(prepared.hits),
+    '',
+    'ÎNTREBARE UTILIZATOR:',
+    prepared.question,
+  ].join('\n');
+}
+
+function buildNoMatchAnswer(
+  prepared: PreparedLawAdvisorAsk,
+  chatMeta: LlmChatMetadata,
+): LawAdvisorAnswer {
+  return {
+    answer: LAW_ADVISOR_NO_MATCH_ANSWER,
+    citations: [],
+    webSources: [],
+    warnings: prepared.warnings,
+    corpus: prepared.corpus,
+    disclaimer: LAW_ADVISOR_DISCLAIMER,
+    provider: chatMeta.provider,
+    model: chatMeta.model,
+    usage: { inputTokens: 0, outputTokens: 0 },
+  };
+}
+
+function buildGeneratedAnswer(
+  prepared: PreparedLawAdvisorAsk,
+  generated: LlmAnswerResult,
+): LawAdvisorAnswer {
+  return {
+    answer: generated.text || LAW_ADVISOR_NO_MATCH_ANSWER,
+    citations: mapCitations(prepared.hits),
+    webSources: generated.webSources,
+    warnings: prepared.warnings,
+    corpus: prepared.corpus,
+    disclaimer: LAW_ADVISOR_DISCLAIMER,
+    provider: generated.provider,
+    model: generated.model,
+    usage: generated.usage,
+  };
+}
+
 @Injectable()
 export class LawAdvisorService {
   constructor(
@@ -271,10 +325,10 @@ export class LawAdvisorService {
     }));
   }
 
-  async ask(
+  async prepareAsk(
     accountantId: number,
     dto: AskLawAdvisorDto,
-  ): Promise<LawAdvisorAnswer> {
+  ): Promise<PreparedLawAdvisorAsk> {
     if (
       !this.llmChatProvider.isConfigured() ||
       !this.embeddingProvider.isConfigured()
@@ -338,48 +392,58 @@ export class LawAdvisorService {
     );
     const enableWebSearch = Boolean(dto.useWebSearch && webSearchAllowed);
 
-    if (hits.length === 0 && !enableWebSearch) {
-      const chatMeta = this.llmChatProvider.metadata();
-      return {
-        answer: LAW_ADVISOR_NO_MATCH_ANSWER,
-        citations: [],
-        webSources: [],
-        warnings,
-        corpus,
-        disclaimer: LAW_ADVISOR_DISCLAIMER,
-        provider: chatMeta.provider,
-        model: chatMeta.model,
-        usage: { inputTokens: 0, outputTokens: 0 },
-      };
-    }
-
-    const userPrompt = [
-      'CONTEXT LEGISLATIV:',
-      formatCorpusHeader(corpus, questionYears, warnings),
-      '',
-      formatContextBlock(hits),
-      '',
-      'ÎNTREBARE UTILIZATOR:',
+    return {
       question,
-    ].join('\n');
+      questionYears,
+      hits,
+      corpus,
+      warnings,
+      enableWebSearch,
+    };
+  }
+
+  async ask(
+    accountantId: number,
+    dto: AskLawAdvisorDto,
+  ): Promise<LawAdvisorAnswer> {
+    const prepared = await this.prepareAsk(accountantId, dto);
+    if (prepared.hits.length === 0 && !prepared.enableWebSearch) {
+      return buildNoMatchAnswer(prepared, this.llmChatProvider.metadata());
+    }
 
     const generated = await this.llmChatProvider.generateAnswer({
       systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
-      userPrompt,
-      enableWebSearch,
+      userPrompt: buildUserPrompt(prepared),
+      enableWebSearch: prepared.enableWebSearch,
       accountantId,
     });
 
-    return {
-      answer: generated.text || LAW_ADVISOR_NO_MATCH_ANSWER,
-      citations: mapCitations(hits),
-      webSources: generated.webSources,
-      warnings,
-      corpus,
-      disclaimer: LAW_ADVISOR_DISCLAIMER,
-      provider: generated.provider,
-      model: generated.model,
-      usage: generated.usage,
-    };
+    return buildGeneratedAnswer(prepared, generated);
+  }
+
+  async streamPreparedAsk(
+    accountantId: number,
+    prepared: PreparedLawAdvisorAsk,
+    callbacks: LawAdvisorStreamCallbacks,
+  ): Promise<LawAdvisorAnswer> {
+    if (prepared.hits.length === 0 && !prepared.enableWebSearch) {
+      callbacks.onChunk(LAW_ADVISOR_NO_MATCH_ANSWER);
+      return buildNoMatchAnswer(prepared, this.llmChatProvider.metadata());
+    }
+
+    const generated = await this.llmChatProvider.streamAnswer({
+      systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
+      userPrompt: buildUserPrompt(prepared),
+      enableWebSearch: prepared.enableWebSearch,
+      accountantId,
+      onChunk: callbacks.onChunk,
+      signal: callbacks.signal,
+    });
+
+    if (!generated.text) {
+      callbacks.onChunk(LAW_ADVISOR_NO_MATCH_ANSWER);
+    }
+
+    return buildGeneratedAnswer(prepared, generated);
   }
 }

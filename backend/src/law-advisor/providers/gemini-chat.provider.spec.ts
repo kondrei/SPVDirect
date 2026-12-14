@@ -34,6 +34,7 @@ describe('GeminiChatProvider', () => {
   let configService: ConfigService<Env, true>;
   let recordLog: ReturnType<typeof vi.fn>;
   let generateContent: ReturnType<typeof vi.fn>;
+  let generateContentStream: ReturnType<typeof vi.fn>;
   let provider: TestGeminiChatProvider;
 
   beforeEach(() => {
@@ -65,8 +66,42 @@ describe('GeminiChatProvider', () => {
       functionCalls: [{ name: 'list_companies', args: { vatOnly: true } }],
     });
 
+    generateContentStream = vi.fn().mockImplementation(async () =>
+      (async function* () {
+        yield {
+          text: '  Răspuns ',
+          candidates: [
+            {
+              groundingMetadata: {
+                groundingChunks: [
+                  {
+                    web: { uri: 'https://anaf.ro/art291', title: 'ANAF Art 291' },
+                  },
+                ],
+              },
+            },
+          ],
+        };
+        yield {
+          text: 'conform art. 291.  ',
+          usageMetadata: { promptTokenCount: 520, candidatesTokenCount: 85 },
+          candidates: [
+            {
+              groundingMetadata: {
+                groundingChunks: [
+                  {
+                    web: { uri: 'https://anaf.ro/art291', title: 'Duplicate' },
+                  },
+                ],
+              },
+            },
+          ],
+        };
+      })(),
+    );
+
     provider = new TestGeminiChatProvider(configService, apiLogsService, {
-      models: { generateContent },
+      models: { generateContent, generateContentStream },
     } as unknown as GoogleGenAI);
   });
 
@@ -258,5 +293,77 @@ describe('GeminiChatProvider', () => {
     expect(allLogged).not.toContain('Ion Popescu');
     expect(allLogged).not.toContain('CUI 999');
     expect(allLogged).not.toContain('AIzaSyLeak');
+  });
+
+  it('streams chunks via generateContentStream, tracks usage and webSources in api_logs, and forwards abortSignal', async () => {
+    const chunks: string[] = [];
+    const controller = new AbortController();
+
+    const result = await provider.streamAnswer({
+      systemInstruction: 'SYSTEM RULES',
+      userPrompt: 'Care sunt cotele de TVA?',
+      enableWebSearch: true,
+      accountantId: 12,
+      signal: controller.signal,
+      onChunk: (delta) => chunks.push(delta),
+    });
+
+    expect(chunks).toEqual(['  Răspuns ', 'conform art. 291.  ']);
+    expect(result).toEqual({
+      text: 'Răspuns conform art. 291.',
+      model: 'gemini-3.8-flash',
+      provider: LlmProvider.Gemini,
+      usage: { inputTokens: 520, outputTokens: 85 },
+      webSources: [{ title: 'ANAF Art 291', url: 'https://anaf.ro/art291' }],
+      toolCalls: [],
+    });
+    expect(generateContentStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-3.8-flash',
+        config: expect.objectContaining({
+          abortSignal: controller.signal,
+        }),
+      }),
+    );
+    expect(recordLog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        accountantId: 12,
+        service: ApiLogService.Gemini,
+        method: ApiLogMethod.Post,
+        endpoint: 'generateContentStream:gemini-3.8-flash',
+        statusCode: 200,
+        error: null,
+      }),
+    );
+  });
+
+  it('records client abort in api_logs without throwing 502 when stream is cancelled mid-flight', async () => {
+    const controller = new AbortController();
+    generateContentStream.mockImplementationOnce(async () =>
+      (async function* () {
+        yield { text: 'Parțial ' };
+        controller.abort();
+        throw new Error('AbortError');
+      })(),
+    );
+
+    const chunks: string[] = [];
+    await expect(
+      provider.streamAnswer({
+        systemInstruction: 'sys',
+        userPrompt: 'u',
+        signal: controller.signal,
+        onChunk: (d) => chunks.push(d),
+      }),
+    ).rejects.toThrow('AbortError');
+
+    expect(chunks).toEqual(['Parțial ']);
+    expect(recordLog).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        service: ApiLogService.Gemini,
+        statusCode: null,
+        error: 'Client aborted stream',
+      }),
+    );
   });
 });

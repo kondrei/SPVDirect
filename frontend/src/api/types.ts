@@ -16,6 +16,7 @@ import {
   FiscalProfileSource,
   ImportStatus,
   IncomeTaxRegime,
+  LlmProvider,
   MessageFilter,
   MfaMethod,
   PaymentMethod,
@@ -789,3 +790,77 @@ export interface UpdateNotificationSettingsInput {
 }
 
 export type FiscalCalendarStatusFilter = FiscalMatchStatus | '';
+
+export interface LawWebSource {
+  title: string;
+  url: string;
+}
+
+export interface LlmTokenUsage {
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+
+export interface LawCitation {
+  article: string | null;
+  paragraph: string | null;
+  heading: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
+  excerpt: string;
+  sourceUrl: string;
+  documentTitle: string;
+}
+
+export interface LawCorpusMetadata {
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  fetchedAt: string | null;
+}
+
+export interface LawAdvisorAnswer {
+  answer: string;
+  citations: LawCitation[];
+  webSources: LawWebSource[];
+  warnings: string[];
+  corpus: LawCorpusMetadata;
+  disclaimer: string;
+  provider: LlmProvider;
+  model: string;
+  usage: LlmTokenUsage;
+}
+
+export interface AskLawAdvisorInput {
+  question: string;
+  maxSources?: number;
+  useWebSearch?: boolean;
+}
+
+export interface StreamLawAdvisorOptions {
+  accountantId: number;
+  input: AskLawAdvisorInput;
+  signal?: AbortSignal;
+  onChunk: (textDelta: string) => void;
+  onDone: (answer: LawAdvisorAnswer) => void;
+}
+
+export interface ParsedSseEvent {
+  event: string;
+  data: string;
+}
+
+export type AnuskaChatRole = 'user' | 'advisor';
+
+export interface AnuskaChatMessage {
+  id: string;
+  role: AnuskaChatRole;
+  content: string;
+  createdAt: string;
+  streaming?: boolean;
+  stopped?: boolean;
+  citations?: LawCitation[];
+  webSources?: LawWebSource[];
+  warnings?: string[];
+  usage?: LlmTokenUsage;
+}

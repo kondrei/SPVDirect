@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { useDownloadInvoice, useInvoicePdf } from '../../api/hooks/invoices';
 import type { InvoiceSummary } from '../../api/types';
 import { formatAmount, formatIsoDate } from '../../lib/format';
@@ -14,17 +14,25 @@ export function InvoicePreview({
 }>) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
-  const frame = useRef<HTMLIFrameElement>(null);
   const pdf = useInvoicePdf(invoice.id);
   const download = useDownloadInvoice();
   const number = invoiceNumber(invoice.series, invoice.number);
 
-  useEffect(() => {
-    if (!pdf.data || !frame.current) return;
-    const url = URL.createObjectURL(pdf.data);
-    frame.current.src = url;
-    return () => URL.revokeObjectURL(url);
+  const pdfUrl = useMemo(() => {
+    if (!pdf.data) return null;
+    const pdfBlob =
+      pdf.data.type === 'application/pdf'
+        ? pdf.data
+        : new Blob([pdf.data], { type: 'application/pdf' });
+    return URL.createObjectURL(pdfBlob);
   }, [pdf.data]);
+
+  useEffect(() => {
+    if (!pdfUrl) return;
+    return () => {
+      URL.revokeObjectURL(pdfUrl);
+    };
+  }, [pdfUrl]);
 
   useEffect(() => {
     const el = dialog.current;
@@ -95,11 +103,12 @@ export function InvoicePreview({
             {pdf.error.message}
           </Alert>
         ) : null}
-        {pdf.data && !pdf.isError ? (
-          <iframe
-            ref={frame}
+        {pdfUrl && !pdf.isError ? (
+          <embed
+            src={pdfUrl}
+            type="application/pdf"
             className="preview-frame"
-            title={`Previzualizare factura ${number}`}
+            aria-label={`Previzualizare factura ${number}`}
           />
         ) : null}
         {pdf.isError || pdf.data ? null : (
@@ -107,7 +116,8 @@ export function InvoicePreview({
         )}
       </div>
       <div className="muted small">
-        Dacă factura nu apare (unele telefoane nu afișează PDF-uri), folosiți Descarcă PDF.
+        Dacă factura nu apare (unele telefoane nu afișează PDF-uri), folosiți
+        Descarcă PDF.
       </div>
     </dialog>
   );
