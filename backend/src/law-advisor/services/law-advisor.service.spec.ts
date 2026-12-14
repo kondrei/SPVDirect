@@ -9,12 +9,17 @@ import {
   LAW_ADVISOR_NO_SOURCES_MESSAGE,
   LAW_ADVISOR_SYSTEM_PROMPT,
   LAW_ADVISOR_UNCONFIGURED_MESSAGE,
+  LAW_CHUNKER_VERSION,
+  LAW_WARNING_OUTDATED_PARSER,
+  LAW_WARNING_TRANSITIONAL_SOURCES,
 } from '../dto/law-advisor.constants.js';
 import {
   EmbeddingProviderName,
+  LawCode,
   LawDocumentKey,
   LlmProvider,
 } from '../dto/law-advisor.enums.js';
+import type { HybridSearchHit } from '../dto/law-advisor.types.js';
 import type { LawDocument } from '../law-document.entity.js';
 import type { EmbeddingProvider } from '../providers/embedding.provider.js';
 import type { LlmChatProvider } from '../providers/llm-chat.provider.js';
@@ -22,6 +27,7 @@ import type { LawChunkRepository } from '../repositories/law-chunk.repository.js
 import type { LawDocumentRepository } from '../repositories/law-document.repository.js';
 import {
   extractArticleRefs,
+  extractQuestionYears,
   LawAdvisorService,
 } from './law-advisor.service.js';
 
@@ -31,8 +37,13 @@ function makeDoc(overrides: Partial<LawDocument> = {}): LawDocument {
     key: LawDocumentKey.CodFiscal,
     title: 'Codul Fiscal',
     sourceUrl:
-      'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+      'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
     sourceHash: 'abc',
+    fetchedAt: new Date(),
+    lawEdition: 'LEGEA nr. 204/2026',
+    normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+    asOfYear: 2026,
+    chunkerVersion: LAW_CHUNKER_VERSION,
     embeddingProvider: EmbeddingProviderName.Gemini,
     embeddingModel: 'gemini-embedding-2',
     embeddingDimensions: 768,
@@ -44,13 +55,54 @@ function makeDoc(overrides: Partial<LawDocument> = {}): LawDocument {
   };
 }
 
-describe('extractArticleRefs', () => {
+function makeHit(overrides: Partial<HybridSearchHit> = {}): HybridSearchHit {
+  return {
+    chunkId: 42,
+    documentId: 1,
+    documentKey: LawDocumentKey.CodFiscal,
+    documentTitle: 'Codul Fiscal',
+    sourceUrl:
+      'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
+    sourceHash: 'abc',
+    documentFetchedAt: new Date('2026-12-11T10:00:00.000Z'),
+    lawEdition: 'LEGEA nr. 204/2026',
+    normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+    asOfYear: 2026,
+    lawCode: LawCode.CodFiscal,
+    title: 'TITLUL VII',
+    chapter: 'CAPITOLUL XII',
+    section: '',
+    articleRef: 'Art. 319',
+    paragraphRef: 'alin. (16)',
+    headingPath: 'TITLUL VII [modificat] · CAPITOLUL XII',
+    isMethodologicalNorm: false,
+    isTransitional: false,
+    referencedYears: [],
+    effectiveFrom: null,
+    effectiveTo: null,
+    content:
+      '[Legea nr. 227/2015 · TITLUL VII [modificat] · Art. 319 · alin. (16)]\nART. 319 (16) Termenul este data de 15.',
+    contentHash: 'hit-hash-42',
+    score: 0.08,
+    ...overrides,
+  };
+}
+
+describe('extractArticleRefs and extractQuestionYears', () => {
   it('extracts and deduplicates article references including Romanian inflected forms', () => {
     expect(
       extractArticleRefs(
         'Conform articolului 319, art. 319 și articolul 291^1 sau Art 319 alin. (16)?',
       ),
     ).toEqual(['Art. 319', 'Art. 291^1']);
+  });
+
+  it('extracts target fiscal years while ignoring act-number years such as Legea nr. 227/2015 or H.G. 1/2016', () => {
+    expect(
+      extractQuestionYears(
+        'Potrivit art. 52 din Legea nr. 227/2015 și H.G. nr. 1/2016, care este plafonul micro în anul 2026?',
+      ),
+    ).toEqual([2026]);
   });
 });
 
@@ -100,28 +152,17 @@ describe('LawAdvisorService', () => {
         dimensions: 768,
       }),
       embedText,
+      embedTexts: vi.fn(),
     } as unknown as EmbeddingProvider;
 
-    listAllDocs = vi.fn().mockResolvedValue([makeDoc()]);
+    listAllDocs = vi.fn().mockResolvedValue([
+      makeDoc({ fetchedAt: new Date('2026-12-11T10:00:00.000Z') }),
+    ]);
     const lawDocumentRepository = {
       listAll: listAllDocs,
     } as unknown as LawDocumentRepository;
 
-    hybridSearch = vi.fn().mockResolvedValue([
-      {
-        chunkId: 42,
-        documentId: 1,
-        documentKey: LawDocumentKey.CodFiscal,
-        documentTitle: 'Codul Fiscal',
-        sourceUrl:
-          'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
-        articleRef: 'Art. 319',
-        headingPath: 'TITLUL VII [modificat] · CAPITOLUL XII',
-        content:
-          '[TITLUL VII [modificat] · Art. 319]\nART. 319 (16) Termenul este data de 15.',
-        score: 0.08,
-      },
-    ]);
+    hybridSearch = vi.fn().mockResolvedValue([makeHit()]);
     const lawChunkRepository = {
       hybridSearch,
     } as unknown as LawChunkRepository;
@@ -135,7 +176,7 @@ describe('LawAdvisorService', () => {
     );
   });
 
-  it('lists indexed law sources in API summary shape', async () => {
+  it('lists indexed law sources including provenance fields in API summary shape', async () => {
     const sources = await service.listSources();
 
     expect(sources).toEqual([
@@ -143,7 +184,13 @@ describe('LawAdvisorService', () => {
         key: LawDocumentKey.CodFiscal,
         title: 'Codul Fiscal',
         sourceUrl:
-          'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+          'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
+        sourceHash: 'abc',
+        fetchedAt: '2026-12-11T10:00:00.000Z',
+        lawEdition: 'LEGEA nr. 204/2026',
+        normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+        asOfYear: 2026,
+        chunkerVersion: LAW_CHUNKER_VERSION,
         embeddingProvider: EmbeddingProviderName.Gemini,
         embeddingModel: 'gemini-embedding-2',
         embeddingDimensions: 768,
@@ -153,7 +200,7 @@ describe('LawAdvisorService', () => {
     ]);
   });
 
-  it('grounds answers with retrieved articles, system prompt, citations, and disclaimer', async () => {
+  it('grounds answers with deduplicated chunks, corpus metadata, enriched citations, and system prompt rules', async () => {
     const result = await service.ask(7, {
       question: 'Care este termenul de facturare conform art. 319?',
       maxSources: 4,
@@ -167,7 +214,8 @@ describe('LawAdvisorService', () => {
       expect.any(Array),
       'Care este termenul de facturare conform art. 319?',
       ['Art. 319'],
-      4,
+      8,
+      [],
     );
     expect(generateAnswer).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -182,19 +230,112 @@ describe('LawAdvisorService', () => {
       citations: [
         {
           article: 'Art. 319',
+          paragraph: 'alin. (16)',
           heading: 'TITLUL VII [modificat] · CAPITOLUL XII',
+          isMethodologicalNorm: false,
+          isTransitional: false,
           excerpt: 'ART. 319 (16) Termenul este data de 15.',
           sourceUrl:
-            'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+            'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
           documentTitle: 'Codul Fiscal',
         },
       ],
       webSources: [],
+      warnings: [],
+      corpus: {
+        lawEdition: 'LEGEA nr. 204/2026',
+        normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+        asOfYear: 2026,
+        fetchedAt: '2026-12-11T10:00:00.000Z',
+      },
       disclaimer: LAW_ADVISOR_DISCLAIMER,
       provider: LlmProvider.Gemini,
       model: 'gemini-3.8-flash',
       usage: { inputTokens: 1200, outputTokens: 90 },
     });
+  });
+
+  it('preserves all cumulative/disjunctive conditions of Art. 52 alin. (1) in CONTEXT LEGISLATIV and enforces condition preservation in systemInstruction', async () => {
+    const multiConditionText =
+      '(1) Dacă în cursul unui an fiscal o microîntreprindere realizează venituri mai mari de 100.000 euro sau ponderea veniturilor realizate din consultanță și/sau management în veniturile totale este de peste 20% inclusiv, aceasta datorează impozit pe profit.';
+    hybridSearch.mockResolvedValueOnce([
+      makeHit({
+        articleRef: 'Art. 52',
+        paragraphRef: 'alin. (1)',
+        content: `[Legea nr. 227/2015 · TITLUL III · Art. 52 · alin. (1)]\n${multiConditionText}`,
+      }),
+    ]);
+
+    await service.ask(7, {
+      question: 'Când iese o microîntreprindere la impozit pe profit conform Art. 52?',
+    });
+
+    const call = generateAnswer.mock.calls[0][0] as {
+      systemInstruction: string;
+      userPrompt: string;
+    };
+    expect(call.systemInstruction).toContain('cumulative');
+    expect(call.systemInstruction).toContain('„și”');
+    expect(call.systemInstruction).toContain('„sau”');
+    expect(call.systemInstruction).toContain('„inclusiv”');
+    expect(call.userPrompt).toContain('venituri mai mari de 100.000 euro');
+    expect(call.userPrompt).toContain(
+      'ponderea veniturilor realizate din consultanță și/sau management în veniturile totale este de peste 20% inclusiv',
+    );
+  });
+
+  it('distinguishes 2026 queries when corpus confirms 2026 vs when corpus lacks 2026 confirmation without blocking the answer', async () => {
+    // Case A: corpus confirms 2026 (`asOfYear: 2026`)
+    const confirmedResult = await service.ask(7, {
+      question: 'Care este plafonul microîntreprinderii în 2026?',
+    });
+    const confirmedPrompt = (
+      generateAnswer.mock.calls[0][0] as { userPrompt: string }
+    ).userPrompt;
+    expect(confirmedPrompt).toContain(
+      'ACOPERIRE AN 2026: confirmată în corpusul indexat',
+    );
+    expect(confirmedResult.warnings).toEqual([]);
+
+    // Case B: corpus only covers up to 2025, older parser version, and cites a transitional clause -> returns answer WITH warnings
+    generateAnswer.mockClear();
+    listAllDocs.mockResolvedValueOnce([
+      makeDoc({
+        lawEdition: 'LEGEA nr. 141/2025',
+        normsEdition: 'HG nr. 602/2025',
+        asOfYear: 2025,
+        chunkerVersion: 0,
+        fetchedAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    ]);
+    hybridSearch.mockResolvedValueOnce([
+      makeHit({
+        isTransitional: true,
+        referencedYears: [2016],
+      }),
+    ]);
+
+    const unconfirmedResult = await service.ask(7, {
+      question: 'Care este plafonul microîntreprinderii în 2026?',
+    });
+    const unconfirmedPrompt = (
+      generateAnswer.mock.calls[0][0] as { userPrompt: string }
+    ).userPrompt;
+
+    expect(unconfirmedPrompt).toContain(
+      'ACOPERIRE AN 2026: neconfirmată în corpusul indexat',
+    );
+    expect(unconfirmedPrompt).toContain('[TRANZITORIU / ISTORIC]');
+    expect(unconfirmedPrompt).toContain('[ani menționați: 2016]');
+    expect(unconfirmedResult.answer).toContain('Conform art. 319');
+    expect(unconfirmedResult.warnings).toEqual(
+      expect.arrayContaining([
+        LAW_WARNING_OUTDATED_PARSER,
+        LAW_WARNING_TRANSITIONAL_SOURCES,
+        expect.stringContaining('anul 2026'),
+        expect.stringContaining('până în 2025'),
+      ]),
+    );
   });
 
   it('ignores dto.useWebSearch unless LAW_ADVISOR_WEB_SEARCH_ENABLED is true', async () => {

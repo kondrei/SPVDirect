@@ -19,6 +19,10 @@ export class LawDocumentRepository {
     return this.lawDocumentRepository.find({ order: { key: 'ASC' } });
   }
 
+  async updateFetchedAt(id: number, fetchedAt: Date): Promise<void> {
+    await this.lawDocumentRepository.update({ id }, { fetchedAt });
+  }
+
   async upsert(
     manager: EntityManager,
     input: UpsertLawDocumentInput,
@@ -30,6 +34,11 @@ export class LawDocumentRepository {
       existing.title = input.title;
       existing.sourceUrl = input.sourceUrl;
       existing.sourceHash = input.sourceHash;
+      existing.fetchedAt = input.fetchedAt;
+      existing.lawEdition = input.lawEdition;
+      existing.normsEdition = input.normsEdition;
+      existing.asOfYear = input.asOfYear;
+      existing.chunkerVersion = input.chunkerVersion;
       existing.embeddingProvider = input.embeddingProvider;
       existing.embeddingModel = input.embeddingModel;
       existing.embeddingDimensions = input.embeddingDimensions;
@@ -42,6 +51,11 @@ export class LawDocumentRepository {
       title: input.title,
       sourceUrl: input.sourceUrl,
       sourceHash: input.sourceHash,
+      fetchedAt: input.fetchedAt,
+      lawEdition: input.lawEdition,
+      normsEdition: input.normsEdition,
+      asOfYear: input.asOfYear,
+      chunkerVersion: input.chunkerVersion,
       embeddingProvider: input.embeddingProvider,
       embeddingModel: input.embeddingModel,
       embeddingDimensions: input.embeddingDimensions,

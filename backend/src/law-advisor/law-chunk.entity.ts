@@ -7,6 +7,7 @@ import {
   Unique,
 } from 'typeorm';
 import { EMBEDDING_DIMENSIONS } from './dto/law-advisor.constants.js';
+import { LawCode } from './dto/law-advisor.enums.js';
 
 @Entity('law_chunks')
 @Unique('law_chunks_document_chunk_unique', ['documentId', 'chunkIndex'])
@@ -27,11 +28,46 @@ export class LawChunk {
   @Column({ name: 'chunk_index', type: 'integer' })
   chunkIndex!: number;
 
+  @Column({ name: 'law_code', type: 'text', default: LawCode.CodFiscal })
+  lawCode!: string;
+
+  @Column({ type: 'text', default: '' })
+  title!: string;
+
+  @Column({ type: 'text', default: '' })
+  chapter!: string;
+
+  @Column({ type: 'text', default: '' })
+  section!: string;
+
   @Column({ name: 'article_ref', type: 'text', nullable: true })
   articleRef!: string | null;
 
+  @Column({ name: 'paragraph_ref', type: 'text', nullable: true })
+  paragraphRef!: string | null;
+
   @Column({ name: 'heading_path', type: 'text' })
   headingPath!: string;
+
+  @Column({ name: 'is_methodological_norm', type: 'boolean', default: false })
+  isMethodologicalNorm!: boolean;
+
+  @Column({ name: 'is_transitional', type: 'boolean', default: false })
+  isTransitional!: boolean;
+
+  @Column({
+    name: 'referenced_years',
+    type: 'integer',
+    array: true,
+    default: () => "'{}'::integer[]",
+  })
+  referencedYears!: number[];
+
+  @Column({ name: 'effective_from', type: 'date', nullable: true })
+  effectiveFrom!: string | null;
+
+  @Column({ name: 'effective_to', type: 'date', nullable: true })
+  effectiveTo!: string | null;
 
   @Column({ type: 'text' })
   content!: string;

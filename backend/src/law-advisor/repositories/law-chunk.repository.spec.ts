@@ -1,12 +1,42 @@
 import type { EntityManager, Repository } from 'typeorm';
 import { describe, expect, it, vi } from 'vitest';
-import { CHUNK_INSERT_BATCH_SIZE } from '../dto/law-advisor.constants.js';
+import {
+  CHUNK_INSERT_BATCH_SIZE,
+  TRANSITIONAL_SCORE_PENALTY,
+} from '../dto/law-advisor.constants.js';
+import { LawCode } from '../dto/law-advisor.enums.js';
+import type { InsertLawChunkInput } from '../dto/law-advisor.types.js';
 import type { LawChunk } from '../law-chunk.entity.js';
 import {
   formatVectorLiteral,
   LawChunkRepository,
   parseVectorLiteral,
 } from './law-chunk.repository.js';
+
+function makeInsertChunk(
+  overrides: Partial<InsertLawChunkInput> = {},
+): InsertLawChunkInput {
+  return {
+    documentId: 5,
+    chunkIndex: 0,
+    lawCode: LawCode.CodFiscal,
+    title: 'TITLUL VII',
+    chapter: 'CAPITOLUL XII',
+    section: '',
+    articleRef: 'Art. 319',
+    paragraphRef: 'alin. (16)',
+    headingPath: 'TITLUL VII · CAPITOLUL XII',
+    isMethodologicalNorm: false,
+    isTransitional: false,
+    referencedYears: [],
+    effectiveFrom: null,
+    effectiveTo: null,
+    content: 'Text 1',
+    contentHash: 'abc',
+    embedding: [0.1, 0.2],
+    ...overrides,
+  };
+}
 
 describe('vector literal helpers', () => {
   it('formats and parses pgvector literals', () => {
@@ -31,36 +61,36 @@ describe('LawChunkRepository', () => {
 
     const map = await repo.findEmbeddingsByHash(3);
 
-    expect(query).toHaveBeenCalledWith(expect.stringContaining('FROM "law_chunks"'), [
-      3,
-    ]);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('FROM "law_chunks"'),
+      [3],
+    );
     expect(map.get('h1')).toEqual([0.1, 0.2]);
   });
 
-  it('replaces chunks inside a transaction with sequential multi-row placeholders and batches', async () => {
+  it('replaces chunks inside a transaction with structured/temporal metadata columns and batches', async () => {
     const managerQuery = vi.fn().mockResolvedValue(undefined);
     const repo = new LawChunkRepository({} as Repository<LawChunk>);
 
-    await repo.replaceForDocument({ query: managerQuery } as unknown as EntityManager, 5, [
-      {
-        documentId: 5,
-        chunkIndex: 0,
-        articleRef: 'Art. 319',
-        headingPath: 'TITLUL VII',
-        content: 'Text 1',
-        contentHash: 'abc',
-        embedding: [0.1, 0.2],
-      },
-      {
-        documentId: 5,
-        chunkIndex: 1,
-        articleRef: 'Art. 320',
-        headingPath: 'TITLUL VII',
-        content: 'Text 2',
-        contentHash: 'def',
-        embedding: [0.3, 0.4],
-      },
-    ]);
+    await repo.replaceForDocument(
+      { query: managerQuery } as unknown as EntityManager,
+      5,
+      [
+        makeInsertChunk(),
+        makeInsertChunk({
+          chunkIndex: 1,
+          lawCode: LawCode.NormeMetodologice,
+          articleRef: 'Art. 320',
+          paragraphRef: 'pct. 5 alin. (1)',
+          isMethodologicalNorm: true,
+          isTransitional: true,
+          referencedYears: [2016],
+          content: 'Text 2',
+          contentHash: 'def',
+          embedding: [0.3, 0.4],
+        }),
+      ],
+    );
 
     expect(managerQuery).toHaveBeenNthCalledWith(
       1,
@@ -70,36 +100,33 @@ describe('LawChunkRepository', () => {
     expect(managerQuery).toHaveBeenNthCalledWith(
       2,
       expect.stringContaining(
-        '($1, $2, $3, $4, $5, $6, $7::vector), ($8, $9, $10, $11, $12, $13, $14::vector)',
+        '($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::int[], $13::date, $14::date, $15, $16, $17::vector)',
       ),
-      [
+      expect.arrayContaining([
         5,
         0,
+        LawCode.CodFiscal,
         'Art. 319',
-        'TITLUL VII',
-        'Text 1',
-        'abc',
+        'alin. (16)',
         '[0.1,0.2]',
-        5,
-        1,
-        'Art. 320',
-        'TITLUL VII',
-        'Text 2',
-        'def',
+        LawCode.NormeMetodologice,
+        true,
+        [2016],
         '[0.3,0.4]',
-      ],
+      ]),
     );
 
     managerQuery.mockClear();
-    const manyChunks = Array.from({ length: CHUNK_INSERT_BATCH_SIZE + 1 }, (_, i) => ({
-      documentId: 5,
-      chunkIndex: i,
-      articleRef: `Art. ${i + 1}`,
-      headingPath: 'TITLUL I',
-      content: `Text ${i}`,
-      contentHash: `hash-${i}`,
-      embedding: [0.1, 0.2],
-    }));
+    const manyChunks = Array.from(
+      { length: CHUNK_INSERT_BATCH_SIZE + 1 },
+      (_, i) =>
+        makeInsertChunk({
+          chunkIndex: i,
+          articleRef: `Art. ${i + 1}`,
+          content: `Text ${i}`,
+          contentHash: `hash-${i}`,
+        }),
+    );
 
     await repo.replaceForDocument(
       { query: managerQuery } as unknown as EntityManager,
@@ -109,22 +136,38 @@ describe('LawChunkRepository', () => {
 
     expect(managerQuery).toHaveBeenCalledTimes(3);
     expect(managerQuery.mock.calls[1][1]).toHaveLength(
-      CHUNK_INSERT_BATCH_SIZE * 7,
+      CHUNK_INSERT_BATCH_SIZE * 17,
     );
-    expect(managerQuery.mock.calls[2][1]).toHaveLength(7);
+    expect(managerQuery.mock.calls[2][1]).toHaveLength(17);
   });
 
-  it('runs parameterized RRF hybrid search and maps raw rows to numbers', async () => {
+  it('runs parameterized RRF hybrid search with transitional penalty and maps provenance fields', async () => {
     const query = vi.fn().mockResolvedValue([
       {
         chunkId: '11',
         documentId: '2',
         documentKey: 'cod_fiscal',
         documentTitle: 'Codul Fiscal',
-        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme.htm',
+        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme_2023.htm',
+        sourceHash: 'sha-doc',
+        documentFetchedAt: '2026-12-13T08:00:00.000Z',
+        lawEdition: 'LEGEA nr. 204/2026',
+        normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+        asOfYear: '2026',
+        lawCode: LawCode.CodFiscal,
+        title: 'TITLUL VII',
+        chapter: 'CAPITOLUL XII',
+        section: '',
         articleRef: 'Art. 319',
-        headingPath: 'TITLUL VII',
+        paragraphRef: 'alin. (16)',
+        headingPath: 'TITLUL VII · CAPITOLUL XII',
+        isMethodologicalNorm: false,
+        isTransitional: false,
+        referencedYears: ['2026'],
+        effectiveFrom: null,
+        effectiveTo: null,
         content: 'Factura se emite',
+        contentHash: 'chunk-sha',
         score: '0.075',
       },
     ]);
@@ -132,26 +175,58 @@ describe('LawChunkRepository', () => {
       query,
     } as unknown as Repository<LawChunk>);
 
-    const hits = await repo.hybridSearch([0.1, 0.2], 'termen factură', ['Art. 319'], 6);
+    const hits = await repo.hybridSearch(
+      [0.1, 0.2],
+      'termen factură 2026',
+      ['Art. 319'],
+      8,
+      [2026],
+    );
 
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("websearch_to_tsquery('romanian', $2)"),
-      ['[0.1,0.2]', 'termen factură', ['art. 319'], 20, 60, 0.05, 6],
+      [
+        '[0.1,0.2]',
+        'termen factură 2026',
+        ['art. 319'],
+        20,
+        60,
+        0.05,
+        8,
+        [2026],
+        TRANSITIONAL_SCORE_PENALTY,
+      ],
     );
     const sql = String(query.mock.calls[0][0]);
-    expect(sql).toContain('$5::int');
-    expect(sql).toContain('$6::numeric');
-    expect(sql).toContain('ORDER BY c."document_id" ASC, c."chunk_index" ASC');
+    expect(sql).toContain('c."is_transitional"');
+    expect(sql).toContain('$8::int[]');
+    expect(sql).toContain('$9::numeric');
     expect(hits).toEqual([
       {
         chunkId: 11,
         documentId: 2,
         documentKey: 'cod_fiscal',
         documentTitle: 'Codul Fiscal',
-        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme.htm',
+        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme_2023.htm',
+        sourceHash: 'sha-doc',
+        documentFetchedAt: new Date('2026-12-13T08:00:00.000Z'),
+        lawEdition: 'LEGEA nr. 204/2026',
+        normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+        asOfYear: 2026,
+        lawCode: LawCode.CodFiscal,
+        title: 'TITLUL VII',
+        chapter: 'CAPITOLUL XII',
+        section: '',
         articleRef: 'Art. 319',
-        headingPath: 'TITLUL VII',
+        paragraphRef: 'alin. (16)',
+        headingPath: 'TITLUL VII · CAPITOLUL XII',
+        isMethodologicalNorm: false,
+        isTransitional: false,
+        referencedYears: [2026],
+        effectiveFrom: null,
+        effectiveTo: null,
         content: 'Factura se emite',
+        contentHash: 'chunk-sha',
         score: 0.075,
       },
     ]);

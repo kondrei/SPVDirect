@@ -18,6 +18,7 @@ import { FiscalNotificationDelivery } from '../fiscal-calendar/fiscal-notificati
 import { Invoice } from '../invoices/invoice.entity.js';
 import { LawChunk } from '../law-advisor/law-chunk.entity.js';
 import { LawDocument } from '../law-advisor/law-document.entity.js';
+import { LawIngestionRun } from '../law-advisor/law-ingestion-run.entity.js';
 import { migrations } from '../database/migrations/index.js';
 
 export const entities = [
@@ -38,6 +39,7 @@ export const entities = [
   Invoice,
   LawChunk,
   LawDocument,
+  LawIngestionRun,
   SpvMessage,
 ];
 

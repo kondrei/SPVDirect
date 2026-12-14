@@ -8,7 +8,7 @@ body:
   content: |-
     {
       "question": "Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?",
-      "maxSources": 5
+      "maxSources": 4
     }
 scripts:
   - type: afterResponse
@@ -19,6 +19,8 @@ scripts:
           const body = pm.response.json();
           pm.expect(body.answer).to.be.a('string');
           pm.expect(body.citations).to.be.an('array');
+          pm.expect(body.warnings).to.be.an('array');
+          pm.expect(body.corpus).to.be.an('object');
           pm.expect(body.disclaimer).to.be.a('string');
         });
       }

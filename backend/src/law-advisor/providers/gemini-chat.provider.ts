@@ -3,12 +3,19 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleGenAI, type GenerateContentResponse, type Tool } from '@google/genai';
+import {
+  GoogleGenAI,
+  ThinkingLevel,
+  type GenerateContentResponse,
+  type Tool,
+} from '@google/genai';
 import { ApiLogsService } from '../../api-logs/api-logs.service.js';
 import { ApiLogMethod, ApiLogService } from '../../api-logs/dto/api-log.enums.js';
 import { trackApiCall } from '../../api-logs/track-api-call.js';
 import type { Env } from '../../config/env.validation.js';
 import {
+  GEMINI_3_MODEL_RE,
+  GEMINI_MAX_OUTPUT_TOKENS,
   GEMINI_REQUEST_TIMEOUT_MS,
   GEMINI_TEMPERATURE,
   LAW_ADVISOR_UNCONFIGURED_MESSAGE,
@@ -113,11 +120,16 @@ export class GeminiChatProvider extends LlmChatProvider {
     const client = this.requireClient();
     const model = this.configService.get('GEMINI_MODEL', { infer: true });
     const tools = buildGeminiTools(request);
+    const thinkingConfig = GEMINI_3_MODEL_RE.test(model)
+      ? { thinkingLevel: ThinkingLevel.LOW }
+      : undefined;
     const requestPayload = {
       model,
       contents: request.userPrompt,
       systemInstruction: request.systemInstruction,
       temperature: GEMINI_TEMPERATURE,
+      maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+      ...(thinkingConfig ? { thinkingConfig } : {}),
       enableWebSearch: Boolean(request.enableWebSearch),
       ...(tools ? { tools } : {}),
     };
@@ -141,6 +153,8 @@ export class GeminiChatProvider extends LlmChatProvider {
             config: {
               systemInstruction: request.systemInstruction,
               temperature: GEMINI_TEMPERATURE,
+              maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+              ...(thinkingConfig ? { thinkingConfig } : {}),
               ...(tools ? { tools } : {}),
             },
           });

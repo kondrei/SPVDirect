@@ -3575,7 +3575,15 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
-                  "pm.test(\"Returns array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                  "pm.test(\"Returns array with provenance fields\", () => {",
+                  "  const items = pm.response.json();",
+                  "  pm.expect(items).to.be.an(\"array\");",
+                  "  for (const item of items) {",
+                  "    pm.expect(item.sourceHash).to.be.a(\"string\");",
+                  "    pm.expect(item.fetchedAt).to.be.a(\"string\");",
+                  "    pm.expect(item.chunkerVersion).to.be.a(\"number\");",
+                  "  }",
+                  "});"
                 ]
               }
             }
@@ -3617,6 +3625,8 @@
                   "    const body = pm.response.json();",
                   "    pm.expect(body.answer).to.be.a(\"string\");",
                   "    pm.expect(body.citations).to.be.an(\"array\");",
+                  "    pm.expect(body.warnings).to.be.an(\"array\");",
+                  "    pm.expect(body.corpus).to.be.an(\"object\");",
                   "    pm.expect(body.disclaimer).to.be.a(\"string\");",
                   "  });",
                   "}"
@@ -3634,7 +3644,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"question\": \"Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?\",\n  \"maxSources\": 5\n}"
+              "raw": "{\n  \"question\": \"Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?\",\n  \"maxSources\": 4\n}"
             },
             "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask"
           }

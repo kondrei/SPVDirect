@@ -13,21 +13,28 @@ describe('LawDocumentRepository', () => {
     key: LawDocumentKey.CodFiscal,
     title: 'Codul Fiscal 2026',
     sourceUrl:
-      'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+      'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
     sourceHash: 'hash-new',
+    fetchedAt: new Date('2026-12-13T08:00:00.000Z'),
+    lawEdition: 'LEGEA nr. 204/2026',
+    normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+    asOfYear: 2026,
+    chunkerVersion: 2,
     embeddingProvider: EmbeddingProviderName.Gemini,
     embeddingModel: 'gemini-embedding-2',
     embeddingDimensions: 768,
     chunkCount: 1500,
-    ingestedAt: new Date('2026-12-11T12:00:00.000Z'),
+    ingestedAt: new Date('2026-12-13T08:01:00.000Z'),
   };
 
-  it('queries by document key and lists documents ordered ascending by key', async () => {
+  it('queries by document key, updates fetchedAt, and lists documents ordered ascending by key', async () => {
     const findOne = vi.fn().mockResolvedValue({ id: 1 });
     const find = vi.fn().mockResolvedValue([{ id: 1 }]);
+    const update = vi.fn().mockResolvedValue(undefined);
     const repo = new LawDocumentRepository({
       findOne,
       find,
+      update,
     } as unknown as Repository<LawDocument>);
 
     await expect(repo.findByKey(LawDocumentKey.CodFiscal)).resolves.toEqual({
@@ -36,6 +43,10 @@ describe('LawDocumentRepository', () => {
     expect(findOne).toHaveBeenCalledWith({
       where: { key: LawDocumentKey.CodFiscal },
     });
+
+    const refreshed = new Date('2026-12-13T10:00:00.000Z');
+    await repo.updateFetchedAt(1, refreshed);
+    expect(update).toHaveBeenCalledWith({ id: 1 }, { fetchedAt: refreshed });
 
     await expect(repo.listAll()).resolves.toEqual([{ id: 1 }]);
     expect(find).toHaveBeenCalledWith({ order: { key: 'ASC' } });
@@ -59,13 +70,18 @@ describe('LawDocumentRepository', () => {
     expect(saved).toBe(createdEntity);
   });
 
-  it('updates fields in place without calling create when upsert finds an existing key', async () => {
+  it('updates fields including provenance in place without calling create when upsert finds an existing key', async () => {
     const existing = {
       id: 4,
       key: LawDocumentKey.CodFiscal,
       title: 'Old Title',
       sourceUrl: 'https://old.example',
       sourceHash: 'hash-old',
+      fetchedAt: new Date('2025-01-01T00:00:00.000Z'),
+      lawEdition: null,
+      normsEdition: null,
+      asOfYear: null,
+      chunkerVersion: 0,
       embeddingProvider: EmbeddingProviderName.Gemini,
       embeddingModel: 'gemini-embedding-001',
       embeddingDimensions: 3072,
@@ -88,6 +104,11 @@ describe('LawDocumentRepository', () => {
       title: 'Codul Fiscal 2026',
       sourceUrl: sampleInput.sourceUrl,
       sourceHash: 'hash-new',
+      fetchedAt: sampleInput.fetchedAt,
+      lawEdition: 'LEGEA nr. 204/2026',
+      normsEdition: 'Hotărârea Guvernului nr. 602/2025',
+      asOfYear: 2026,
+      chunkerVersion: 2,
       embeddingProvider: EmbeddingProviderName.Gemini,
       embeddingModel: 'gemini-embedding-2',
       embeddingDimensions: 768,

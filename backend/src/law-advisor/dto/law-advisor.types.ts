@@ -1,6 +1,8 @@
 import type {
   EmbeddingProviderName,
+  LawCode,
   LawDocumentKey,
+  LawIngestionOutcome,
   LlmProvider,
 } from './law-advisor.enums.js';
 
@@ -53,12 +55,44 @@ export interface EmbeddingMetadata {
   dimensions: number;
 }
 
+export interface LawEditionInfo {
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+}
+
+export interface LawTemporalMetadata {
+  referencedYears: number[];
+  isTransitional: boolean;
+}
+
+export interface AlineatBlock {
+  label: string | null;
+  text: string;
+}
+
 export interface ParsedLawChunk {
   chunkIndex: number;
+  lawCode: LawCode;
+  title: string;
+  chapter: string;
+  section: string;
   articleRef: string | null;
+  paragraphRef: string | null;
   headingPath: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
+  referencedYears: number[];
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
   content: string;
   contentHash: string;
+}
+
+export interface LawChunkingResult {
+  chunks: ParsedLawChunk[];
+  droppedChunks: number;
+  edition: LawEditionInfo;
 }
 
 export interface HybridSearchHit {
@@ -67,24 +101,52 @@ export interface HybridSearchHit {
   documentKey: string;
   documentTitle: string;
   sourceUrl: string;
+  sourceHash: string;
+  documentFetchedAt: Date;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  lawCode: string;
+  title: string;
+  chapter: string;
+  section: string;
   articleRef: string | null;
+  paragraphRef: string | null;
   headingPath: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
+  referencedYears: number[];
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
   content: string;
+  contentHash: string;
   score: number;
 }
 
 export interface LawCitation {
   article: string | null;
+  paragraph: string | null;
   heading: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
   excerpt: string;
   sourceUrl: string;
   documentTitle: string;
+}
+
+export interface LawCorpusMetadata {
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  fetchedAt: string | null;
 }
 
 export interface LawAdvisorAnswer {
   answer: string;
   citations: LawCitation[];
   webSources: LawWebSource[];
+  warnings: string[];
+  corpus: LawCorpusMetadata;
   disclaimer: string;
   provider: LlmProvider;
   model: string;
@@ -95,6 +157,12 @@ export interface LawSourceSummary {
   key: string;
   title: string;
   sourceUrl: string;
+  sourceHash: string;
+  fetchedAt: string;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  chunkerVersion: number;
   embeddingProvider: string;
   embeddingModel: string;
   embeddingDimensions: number;
@@ -107,6 +175,11 @@ export interface UpsertLawDocumentInput {
   title: string;
   sourceUrl: string;
   sourceHash: string;
+  fetchedAt: Date;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  chunkerVersion: number;
   embeddingProvider: EmbeddingProviderName;
   embeddingModel: string;
   embeddingDimensions: number;
@@ -117,11 +190,38 @@ export interface UpsertLawDocumentInput {
 export interface InsertLawChunkInput {
   documentId: number;
   chunkIndex: number;
+  lawCode: LawCode | string;
+  title: string;
+  chapter: string;
+  section: string;
   articleRef: string | null;
+  paragraphRef: string | null;
   headingPath: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
+  referencedYears: number[];
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
   content: string;
   contentHash: string;
   embedding: number[];
+}
+
+export interface CreateLawIngestionRunInput {
+  documentKey: string;
+  sourceUrl: string;
+  sourceHash: string | null;
+  fetchedAt: Date;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  chunkerVersion: number;
+  outcome: LawIngestionOutcome;
+  totalChunks: number;
+  embeddedChunks: number;
+  reusedChunks: number;
+  droppedChunks: number;
+  errorMessage?: string | null;
 }
 
 export interface LawIngestionOptions {
@@ -136,9 +236,18 @@ export interface LawIngestionResult {
   key: string;
   title: string;
   sourceUrl: string;
+  sourceHash: string;
+  fetchedAt: string;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | null;
+  chunkerVersion: number;
+  outcome: LawIngestionOutcome;
   totalChunks: number;
   embeddedChunks: number;
   reusedChunks: number;
+  droppedChunks: number;
+  warnings: string[];
   dryRun: boolean;
 }
 
@@ -153,17 +262,39 @@ export interface HybridSearchRawRow {
   documentKey: string;
   documentTitle: string;
   sourceUrl: string;
-  articleRef: string | null;
-  headingPath: string;
-  content: string;
-  score: number | string;
-}
-
-export interface ChunkerSectionState {
+  sourceHash: string;
+  documentFetchedAt: Date | string;
+  lawEdition: string | null;
+  normsEdition: string | null;
+  asOfYear: number | string | null;
+  lawCode: string;
   title: string;
   chapter: string;
   section: string;
   articleRef: string | null;
-  lines: string[];
+  paragraphRef: string | null;
+  headingPath: string;
+  isMethodologicalNorm: boolean;
+  isTransitional: boolean;
+  referencedYears: (number | string)[] | null;
+  effectiveFrom: string | null;
+  effectiveTo: string | null;
+  content: string;
+  contentHash: string;
+  score: number | string;
 }
+
+export interface ChunkerSectionState {
+  lawCode: LawCode;
+  title: string;
+  chapter: string;
+  section: string;
+  articleRef: string | null;
+  articleHeaderLine: string | null;
+  isMethodologicalNorm: boolean;
+  inNormsPart: boolean;
+  normPointRef: string | null;
+  bodyLines: string[];
+}
+
 

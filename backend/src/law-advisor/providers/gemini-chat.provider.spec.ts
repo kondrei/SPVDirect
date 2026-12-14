@@ -3,11 +3,15 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import type { GoogleGenAI } from '@google/genai';
+import { ThinkingLevel, type GoogleGenAI } from '@google/genai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiLogsService } from '../../api-logs/api-logs.service.js';
 import { ApiLogMethod, ApiLogService } from '../../api-logs/dto/api-log.enums.js';
 import type { Env } from '../../config/env.validation.js';
+import {
+  GEMINI_MAX_OUTPUT_TOKENS,
+  GEMINI_TEMPERATURE,
+} from '../dto/law-advisor.constants.js';
 import { LlmProvider } from '../dto/law-advisor.enums.js';
 import { GeminiChatProvider } from './gemini-chat.provider.js';
 
@@ -77,7 +81,7 @@ describe('GeminiChatProvider', () => {
     expect(provider.isConfigured()).toBe(false);
   });
 
-  it('sends systemInstruction, optional tools/web search, maps citations and audits via trackApiCall without secrets', async () => {
+  it('sends systemInstruction, temperature, maxOutputTokens, low thinkingLevel, optional tools/web search, and audits via trackApiCall without secrets', async () => {
     const result = await provider.generateAnswer({
       systemInstruction: 'SYSTEM RULES',
       userPrompt: 'Întrebare sensibilă client CUI 123',
@@ -98,6 +102,9 @@ describe('GeminiChatProvider', () => {
         contents: 'Întrebare sensibilă client CUI 123',
         config: expect.objectContaining({
           systemInstruction: 'SYSTEM RULES',
+          temperature: GEMINI_TEMPERATURE,
+          maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           tools: [
             { googleSearch: {} },
             {
@@ -138,7 +145,9 @@ describe('GeminiChatProvider', () => {
             model: 'gemini-3.8-flash',
             contents: 'Întrebare sensibilă client CUI 123',
             systemInstruction: 'SYSTEM RULES',
-            temperature: 0.2,
+            temperature: GEMINI_TEMPERATURE,
+            maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
             enableWebSearch: true,
             tools: [
               { googleSearch: {} },
@@ -161,7 +170,8 @@ describe('GeminiChatProvider', () => {
     expect(logged).not.toContain('AIzaSySecretApiKeyValue1234567890');
   });
 
-  it('omits tools and googleSearch from config when web search is disabled and no tools are supplied', async () => {
+  it('omits tools and thinkingConfig when web search is disabled and a non-Gemini-3 model is configured', async () => {
+    configValues.GEMINI_MODEL = 'gemini-2.5-flash';
     await provider.generateAnswer({
       systemInstruction: 'SYSTEM RULES',
       userPrompt: 'Care este cota standard de TVA?',
@@ -172,6 +182,11 @@ describe('GeminiChatProvider', () => {
       config: Record<string, unknown>;
     };
     expect(callArg.config).not.toHaveProperty('tools');
+    expect(callArg.config).not.toHaveProperty('thinkingConfig');
+    expect(callArg.config).toHaveProperty(
+      'maxOutputTokens',
+      GEMINI_MAX_OUTPUT_TOKENS,
+    );
   });
 
   it('throws 503 when GEMINI_API_KEY is missing', async () => {
@@ -230,7 +245,9 @@ describe('GeminiChatProvider', () => {
             model: 'gemini-3.8-flash',
             contents: 'u',
             systemInstruction: 'sys',
-            temperature: 0.2,
+            temperature: GEMINI_TEMPERATURE,
+            maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
             enableWebSearch: false,
           },
         },
