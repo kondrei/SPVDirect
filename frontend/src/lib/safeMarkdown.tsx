@@ -1,9 +1,9 @@
 import { Fragment, type ReactNode } from 'react';
 
 const INLINE_TOKEN_RE = /(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
-const BULLET_LINE_RE = /^\s*(?:[-*•])\s+(.+)$/;
-const ORDERED_LINE_RE = /^\s*\d+[.)]\s+(.+)$/;
-const HEADING_LINE_RE = /^\s*#{1,4}\s+(.+)$/;
+const BULLET_LINE_RE = /^[ \t]*[-*•][ \t]+([^ \t].*)$/;
+const ORDERED_LINE_RE = /^[ \t]*\d+[.)][ \t]+(\S.*)$/;
+const HEADING_LINE_RE = /^[ \t]*#{1,4}[ \t]+(\S.*)$/;
 
 function renderInlineMarkdown(text: string): ReactNode[] {
   const parts = text.split(INLINE_TOKEN_RE);

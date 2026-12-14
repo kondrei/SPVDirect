@@ -143,51 +143,66 @@ export async function streamLawAdvisor(
   }, LAW_ADVISOR_STREAM_TIMEOUT_MS);
 
   try {
-    let res: Response;
-    try {
-      res = await fetch(
-        `${API_URL}${accountantPath(accountantId, '/law-advisor/ask/stream')}`,
-        {
-          method: 'POST',
-          credentials: 'include',
-          signal: controller.signal,
-          headers: {
-            Accept: 'text/event-stream',
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(input),
-        },
-      );
-    } catch (error) {
-      if (timedOut) throw new ApiError(408, LAW_ADVISOR_TIMEOUT_MESSAGE);
-      if (signal?.aborted) throw error;
-      throw new ApiError(0, LAW_ADVISOR_NETWORK_MESSAGE);
-    }
-
-    if (!res.ok) {
-      await throwHttpResponseError(res);
-    }
-
-    if (!res.body) {
-      throw new ApiError(502, LAW_ADVISOR_NETWORK_MESSAGE);
-    }
-
-    try {
-      const receivedDone = await readEventStream(res.body.getReader(), {
-        onChunk,
-        onDone,
-      });
-      if (!receivedDone && !signal?.aborted) {
-        throw new ApiError(502, LAW_ADVISOR_NETWORK_MESSAGE);
-      }
-    } catch (error) {
-      if (error instanceof ApiError) throw error;
-      if (timedOut) throw new ApiError(408, LAW_ADVISOR_TIMEOUT_MESSAGE);
-      if (signal?.aborted) throw error;
-      throw new ApiError(0, LAW_ADVISOR_NETWORK_MESSAGE);
-    }
+    const res = await fetchLawAdvisorResponse(
+      String(accountantId),
+      input,
+      controller,
+      signal,
+      () => timedOut,
+    );
+    await handleLawAdvisorResponse(res, { onChunk, onDone }, signal, () => timedOut);
   } finally {
     globalThis.clearTimeout(timer);
     signal?.removeEventListener('abort', onCallerAbort);
+  }
+}
+
+async function fetchLawAdvisorResponse(
+  accountantId: string,
+  input: StreamLawAdvisorOptions['input'],
+  controller: AbortController,
+  signal: AbortSignal | undefined,
+  hasTimedOut: () => boolean,
+): Promise<Response> {
+  try {
+    return await fetch(
+      `${API_URL}${accountantPath(accountantId, '/law-advisor/ask/stream')}`,
+      {
+        method: 'POST',
+        credentials: 'include',
+        signal: controller.signal,
+        headers: {
+          Accept: 'text/event-stream',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(input),
+      },
+    );
+  } catch (error) {
+    if (hasTimedOut()) throw new ApiError(408, LAW_ADVISOR_TIMEOUT_MESSAGE);
+    if (signal?.aborted) throw error;
+    throw new ApiError(0, LAW_ADVISOR_NETWORK_MESSAGE);
+  }
+}
+
+async function handleLawAdvisorResponse(
+  res: Response,
+  options: Pick<StreamLawAdvisorOptions, 'onChunk' | 'onDone'>,
+  signal: AbortSignal | undefined,
+  hasTimedOut: () => boolean,
+): Promise<void> {
+  if (!res.ok) await throwHttpResponseError(res);
+  if (!res.body) throw new ApiError(502, LAW_ADVISOR_NETWORK_MESSAGE);
+
+  try {
+    const receivedDone = await readEventStream(res.body.getReader(), options);
+    if (!receivedDone && !signal?.aborted) {
+      throw new ApiError(502, LAW_ADVISOR_NETWORK_MESSAGE);
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    if (hasTimedOut()) throw new ApiError(408, LAW_ADVISOR_TIMEOUT_MESSAGE);
+    if (signal?.aborted) throw error;
+    throw new ApiError(0, LAW_ADVISOR_NETWORK_MESSAGE);
   }
 }
