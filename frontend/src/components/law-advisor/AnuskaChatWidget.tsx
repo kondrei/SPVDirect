@@ -53,7 +53,7 @@ export function AnuskaChatWidget({
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [messages, open]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -217,10 +217,9 @@ export function AnuskaChatWidget({
 
       {open ? (
         <aside
+          aria-label="Anuska"
           id="anuska-drawer"
           className="anuska-drawer"
-          role="dialog"
-          aria-modal="false"
           aria-labelledby="anuska-drawer-title"
         >
           <header className="anuska-head">

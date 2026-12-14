@@ -112,8 +112,12 @@ describe('Facturi list', () => {
       },
     });
     expect(await screen.findByText('FCT 000012')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: 'Emitent' })).toBeInTheDocument();
-    expect(screen.getByText('Agro Vest SRL', { selector: 'td' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: 'Emitent' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('Agro Vest SRL', { selector: 'td' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('CLIENT EXEMPLU SRL')).toBeInTheDocument();
     expect(screen.getByText('1.210,50 RON')).toBeInTheDocument();
     expect(screen.getByText('04.10.2026')).toBeInTheDocument();
@@ -172,11 +176,18 @@ describe('Facturi list', () => {
       },
     });
     await user.click(
-      await screen.findByRole('button', { name: /Trimite pe email FCT 000012/ }),
+      await screen.findByRole('button', {
+        name: /Trimite pe email FCT 000012/,
+      }),
     );
-    await user.type(screen.getByLabelText('Adresa de email'), 'client@exemplu.ro');
+    await user.type(
+      screen.getByLabelText('Adresa de email'),
+      'client@exemplu.ro',
+    );
     await user.click(screen.getByRole('button', { name: 'Trimite' }));
-    expect(await screen.findByText('Emailul a fost trimis.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Emailul a fost trimis.'),
+    ).toBeInTheDocument();
     expect(body).toEqual({ to: 'client@exemplu.ro' });
   });
 
@@ -201,20 +212,32 @@ describe('Facturi list', () => {
       const user = userEvent.setup();
       const { revoke } = stubObjectUrls();
       const { calls } = renderApp('/accountants/1/invoices', listApi());
-      await user.click(await screen.findByRole('button', { name: 'Previzualizează FCT 000012' }));
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'Previzualizează FCT 000012',
+        }),
+      );
 
       const dialog = screen.getByRole('dialog', { name: 'Factura FCT 000012' });
       expect(dialog).toHaveFocus();
-      expect(within(dialog).getByText(/CLIENT EXEMPLU SRL · 04.10.2026 · 1.210,50 RON/)).toBeInTheDocument();
       expect(
-        await within(dialog).findByTitle('Previzualizare factura FCT 000012'),
+        within(dialog).getByText(
+          /CLIENT EXEMPLU SRL · 04.10.2026 · 1.210,50 RON/,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        await within(dialog).findByLabelText(
+          'Previzualizare factura FCT 000012',
+        ),
       ).toHaveAttribute('src', 'blob:factura-3');
       expect(calls).toContain('GET /accountants/1/invoices/3/pdf');
 
       await user.click(within(dialog).getByRole('button', { name: 'Închide' }));
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
       expect(revoke).toHaveBeenCalledWith('blob:factura-3');
-      expect(screen.getByRole('button', { name: 'Previzualizează FCT 000012' })).toHaveFocus();
+      expect(
+        screen.getByRole('button', { name: 'Previzualizează FCT 000012' }),
+      ).toHaveFocus();
     });
 
     it('opens from a click anywhere on the row and closes with Escape', async () => {
@@ -222,7 +245,9 @@ describe('Facturi list', () => {
       stubObjectUrls();
       renderApp('/accountants/1/invoices', listApi());
       await user.click(await screen.findByText('CLIENT EXEMPLU SRL'));
-      expect(screen.getByRole('dialog', { name: 'Factura FCT 000012' })).toBeInTheDocument();
+      expect(
+        screen.getByRole('dialog', { name: 'Factura FCT 000012' }),
+      ).toBeInTheDocument();
       await user.keyboard('{Escape}');
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -232,7 +257,9 @@ describe('Facturi list', () => {
       stubObjectUrls();
       renderApp('/accountants/1/invoices', listApi());
       await user.click(
-        await screen.findByRole('button', { name: /Trimite pe email FCT 000012/ }),
+        await screen.findByRole('button', {
+          name: /Trimite pe email FCT 000012/,
+        }),
       );
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
@@ -247,8 +274,14 @@ describe('Facturi list', () => {
           body: { message: 'Factura nu a fost găsită' },
         },
       });
-      await user.click(await screen.findByRole('button', { name: 'Previzualizează FCT 000012' }));
-      expect(await screen.findByText('Factura nu a putut fi afișată.')).toBeInTheDocument();
+      await user.click(
+        await screen.findByRole('button', {
+          name: 'Previzualizează FCT 000012',
+        }),
+      );
+      expect(
+        await screen.findByText('Factura nu a putut fi afișată.'),
+      ).toBeInTheDocument();
     });
   });
 
@@ -278,7 +311,9 @@ describe('Factură nouă', () => {
     await user.type(screen.getByLabelText('CUI'), 'RO 87654321');
     await user.click(screen.getByRole('button', { name: 'Caută la ANAF' }));
     await waitFor(() =>
-      expect(screen.getByLabelText('Denumire')).toHaveValue('CLIENT EXEMPLU SRL'),
+      expect(screen.getByLabelText('Denumire')).toHaveValue(
+        'CLIENT EXEMPLU SRL',
+      ),
     );
     await user.type(screen.getByLabelText('Denumire (linia 1)'), 'Servicii');
     await user.type(
@@ -307,9 +342,9 @@ describe('Factură nouă', () => {
     expect(screen.getByLabelText('Adresa')).toHaveValue(BUYER.address);
     expect(screen.getByLabelText('IBAN')).toHaveValue(BUYER.iban);
     expect(screen.getByText('Plătitor de TVA')).toBeInTheDocument();
-    expect(screen.getByText(/Total de plată/).nextElementSibling).toHaveTextContent(
-      '1.210,00 RON',
-    );
+    expect(
+      screen.getByText(/Total de plată/).nextElementSibling,
+    ).toHaveTextContent('1.210,00 RON');
 
     await user.click(screen.getByRole('button', { name: 'Emite factura' }));
     expect(
@@ -387,9 +422,13 @@ describe('Factură nouă', () => {
 
     await user.click(screen.getByRole('button', { name: 'Trimite pe email' }));
     expect(
-      await screen.findByRole('heading', { name: 'Trimite factura FCT 000012' }),
+      await screen.findByRole('heading', {
+        name: 'Trimite factura FCT 000012',
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Stornează' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Stornează' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'Salvează în cloud' }),
     ).toBeInTheDocument();
@@ -451,10 +490,17 @@ describe('Factură nouă', () => {
   it('shows example placeholders in the text fields', async () => {
     renderApp('/accountants/1/invoices/new', base());
     await screen.findByRole('heading', { name: 'Factură nouă' });
-    expect(screen.getByLabelText('Denumire')).toHaveAttribute('placeholder', 'Exemplu SRL');
+    expect(screen.getByLabelText('Denumire')).toHaveAttribute(
+      'placeholder',
+      'Exemplu SRL',
+    );
     expect(screen.getByLabelText('IBAN')).toHaveAttribute('placeholder');
-    expect(screen.getByLabelText('Denumire (linia 1)')).toHaveAttribute('placeholder');
-    expect(screen.getByLabelText('Mențiuni pe factură')).toHaveAttribute('placeholder');
+    expect(screen.getByLabelText('Denumire (linia 1)')).toHaveAttribute(
+      'placeholder',
+    );
+    expect(screen.getByLabelText('Mențiuni pe factură')).toHaveAttribute(
+      'placeholder',
+    );
   });
 
   it('rejects an invalid CUI without calling ANAF', async () => {
@@ -470,7 +516,9 @@ describe('Factură nouă', () => {
     expect(cui).toHaveAttribute('aria-invalid', 'true');
     expect(calls.some((c) => c.includes('buyer-lookup'))).toBe(false);
     await user.type(cui, '1');
-    expect(cui).toHaveAccessibleDescription('Lăsați gol pentru persoane fizice.');
+    expect(cui).toHaveAccessibleDescription(
+      'Lăsați gol pentru persoane fizice.',
+    );
   });
 
   it('validates the lines before posting', async () => {
@@ -512,7 +560,9 @@ describe('Factură nouă', () => {
     await user.selectOptions(screen.getByLabelText('Moneda'), 'EUR');
     expect(screen.getByLabelText(/Curs BNR/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Emite factura' }));
-    expect(await screen.findByText(/Introduceți cursul BNR/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Introduceți cursul BNR/),
+    ).toBeInTheDocument();
   });
 
   it('asks to add a company first when there is none', async () => {
@@ -527,7 +577,9 @@ describe('Factură nouă', () => {
       ...base([company({ address: null })]),
     });
     expect(await screen.findByText('Firma nu are adresă.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Emite factura' })).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Emite factura' }),
+    ).toBeDisabled();
   });
 
   describe('buyer filled when the CUI field is left', () => {
@@ -552,14 +604,20 @@ describe('Factură nouă', () => {
       await user.tab();
 
       await waitFor(() =>
-        expect(screen.getByLabelText('Denumire')).toHaveValue('CLIENT EXEMPLU SRL'),
+        expect(screen.getByLabelText('Denumire')).toHaveValue(
+          'CLIENT EXEMPLU SRL',
+        ),
       );
       expect(screen.getByLabelText('Adresa')).toHaveValue(BUYER.address);
       expect(screen.getByLabelText('IBAN')).toHaveValue(BUYER.iban);
       expect(screen.getByLabelText('Email')).toHaveValue('client@exemplu.ro');
       expect(screen.getByText('Plătitor de TVA')).toBeInTheDocument();
-      expect(screen.getByText('Înregistrat în RO e-Factura')).toBeInTheDocument();
-      expect(screen.queryByText('Status neverificat la ANAF')).not.toBeInTheDocument();
+      expect(
+        screen.getByText('Înregistrat în RO e-Factura'),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByText('Status neverificat la ANAF'),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByText(
           'Date preluate din ultima factură emisă acestui client, cu statusul actual din ANAF.',
@@ -590,7 +648,9 @@ describe('Factură nouă', () => {
       await screen.findByRole('heading', { name: 'Factură nouă' });
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.tab();
-      expect(await screen.findByText('Status neverificat la ANAF')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Status neverificat la ANAF'),
+      ).toBeInTheDocument();
       expect(screen.getByText(/ANAF nu a răspuns/)).toBeInTheDocument();
       expect(screen.queryByText(/RO e-Factura/)).not.toBeInTheDocument();
     });
@@ -601,13 +661,20 @@ describe('Factură nouă', () => {
         ...base(),
         [`GET ${FOUND}`]: {
           status: 200,
-          body: { ...BUYER, eFactura: false, anafChecked: true, source: 'anaf' },
+          body: {
+            ...BUYER,
+            eFactura: false,
+            anafChecked: true,
+            source: 'anaf',
+          },
         },
       });
       await screen.findByRole('heading', { name: 'Factură nouă' });
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.tab();
-      expect(await screen.findByText('Neînregistrat în RO e-Factura')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Neînregistrat în RO e-Factura'),
+      ).toBeInTheDocument();
     });
 
     it('says where the data came from when the backend had to ask ANAF', async () => {
@@ -619,8 +686,12 @@ describe('Factură nouă', () => {
       await screen.findByRole('heading', { name: 'Factură nouă' });
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.tab();
-      expect(await screen.findByText('Date preluate din ANAF.')).toBeInTheDocument();
-      expect(screen.getByLabelText('Denumire')).toHaveValue('CLIENT EXEMPLU SRL');
+      expect(
+        await screen.findByText('Date preluate din ANAF.'),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Denumire')).toHaveValue(
+        'CLIENT EXEMPLU SRL',
+      );
     });
 
     it('shows why when the CUI is found nowhere', async () => {
@@ -635,15 +706,22 @@ describe('Factură nouă', () => {
       await screen.findByRole('heading', { name: 'Factură nouă' });
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.tab();
-      expect(await screen.findByText('Clientul nu a fost găsit.')).toBeInTheDocument();
-      expect(screen.getByText('CUI-ul nu există în registrul ANAF.')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Clientul nu a fost găsit.'),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText('CUI-ul nu există în registrul ANAF.'),
+      ).toBeInTheDocument();
     });
 
     it('does not search on leaving an empty or invalid CUI, nor when Caută la ANAF is clicked', async () => {
       const user = userEvent.setup();
       const { calls } = renderApp('/accountants/1/invoices/new', {
         ...base(),
-        'GET /accountants/1/invoices/buyer-lookup/87654321': { status: 200, body: BUYER },
+        'GET /accountants/1/invoices/buyer-lookup/87654321': {
+          status: 200,
+          body: BUYER,
+        },
       });
       await screen.findByRole('heading', { name: 'Factură nouă' });
       await user.click(screen.getByLabelText('CUI'));
@@ -653,7 +731,9 @@ describe('Factură nouă', () => {
       await user.clear(screen.getByLabelText('CUI'));
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.click(screen.getByRole('button', { name: 'Caută la ANAF' }));
-      expect(await screen.findByText('Date preluate din ANAF.')).toBeInTheDocument();
+      expect(
+        await screen.findByText('Date preluate din ANAF.'),
+      ).toBeInTheDocument();
       expect(calls.filter((c) => c.includes('/invoices/buyers/'))).toEqual([]);
     });
 
@@ -661,10 +741,15 @@ describe('Factură nouă', () => {
       const user = userEvent.setup();
       const { calls } = renderApp('/accountants/1/invoices/new', {
         ...base(),
-        [`GET ${FOUND}`]: { status: 200, body: { ...BUYER, source: 'invoice' } },
+        [`GET ${FOUND}`]: {
+          status: 200,
+          body: { ...BUYER, source: 'invoice' },
+        },
       });
       await screen.findByRole('heading', { name: 'Factură nouă' });
-      const searchButton = screen.getByRole('button', { name: 'Caută la ANAF' });
+      const searchButton = screen.getByRole('button', {
+        name: 'Caută la ANAF',
+      });
       fireEvent.pointerDown(searchButton);
       await user.type(screen.getByLabelText('CUI'), '87654321');
       await user.tab();
@@ -718,10 +803,11 @@ describe('Factură nouă', () => {
 
     const api = (extra: Record<string, unknown> = {}) => ({
       ...base(),
-      'GET /accountants/1/invoices/line-suggestions?companyId=7&buyerCui=87654321': {
-        status: 200,
-        body: SUGGESTIONS,
-      },
+      'GET /accountants/1/invoices/line-suggestions?companyId=7&buyerCui=87654321':
+        {
+          status: 200,
+          body: SUGGESTIONS,
+        },
       ...extra,
     });
 
@@ -745,13 +831,17 @@ describe('Factură nouă', () => {
       await user.type(screen.getByLabelText('CUI'), 'RO 87654321');
       await user.click(screen.getByRole('button', { name: 'Caută la ANAF' }));
       await waitFor(() =>
-        expect(screen.getByLabelText('Denumire')).toHaveValue('CLIENT EXEMPLU SRL'),
+        expect(screen.getByLabelText('Denumire')).toHaveValue(
+          'CLIENT EXEMPLU SRL',
+        ),
       );
 
       const description = screen.getByLabelText('Denumire (linia 1)');
       await waitFor(async () => {
         await user.click(description);
-        expect(screen.getByRole('list', { name: SUGGESTION_LIST })).toBeInTheDocument();
+        expect(
+          screen.getByRole('list', { name: SUGGESTION_LIST }),
+        ).toBeInTheDocument();
       });
       const list = screen.getByRole('list', { name: SUGGESTION_LIST });
       const options = within(list).getAllByRole('button');
@@ -759,14 +849,20 @@ describe('Factură nouă', () => {
         expect.stringContaining('Servicii de contabilitate'),
         expect.stringContaining('Chirie birou'),
       ]);
-      expect(options[0]).toHaveTextContent('1 luni × 1.500,50 RON · ultima dată 30.09.2026');
+      expect(options[0]).toHaveTextContent(
+        '1 luni × 1.500,50 RON · ultima dată 30.09.2026',
+      );
 
       await user.click(options[0]);
-      expect(screen.queryByRole('list', { name: SUGGESTION_LIST })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: SUGGESTION_LIST }),
+      ).not.toBeInTheDocument();
       expect(description).toHaveValue('Servicii de contabilitate');
       expect(screen.getByLabelText('Cantitate')).toHaveValue('1');
       expect(screen.getByLabelText('U.M.')).toHaveValue('luni');
-      expect(screen.getByLabelText('Preț unitar (RON, fără TVA)')).toHaveValue('1500,5');
+      expect(screen.getByLabelText('Preț unitar (RON, fără TVA)')).toHaveValue(
+        '1500,5',
+      );
 
       await user.clear(screen.getByLabelText('Cantitate'));
       await user.type(screen.getByLabelText('Cantitate'), '3');
@@ -792,10 +888,14 @@ describe('Factură nouă', () => {
       const description = screen.getByLabelText('Denumire (linia 1)');
       await waitFor(async () => {
         await user.click(description);
-        expect(screen.getByRole('list', { name: SUGGESTION_LIST })).toBeInTheDocument();
+        expect(
+          screen.getByRole('list', { name: SUGGESTION_LIST }),
+        ).toBeInTheDocument();
       });
       await user.type(description, 'chir');
-      const options = within(screen.getByRole('list', { name: SUGGESTION_LIST })).getAllByRole('button');
+      const options = within(
+        screen.getByRole('list', { name: SUGGESTION_LIST }),
+      ).getAllByRole('button');
       expect(options).toHaveLength(1);
 
       await user.keyboard('{ArrowDown}{Enter}');
@@ -820,12 +920,15 @@ describe('Factură nouă', () => {
     it('asks for them only when Denumire is used with a valid buyer CUI', async () => {
       const user = userEvent.setup();
       const { calls } = renderApp('/accountants/1/invoices/new', api());
-      const asked = () => calls.filter((c) => c.includes('line-suggestions')).length;
+      const asked = () =>
+        calls.filter((c) => c.includes('line-suggestions')).length;
       await screen.findByRole('heading', { name: 'Factură nouă' });
       const description = screen.getByLabelText('Denumire (linia 1)');
 
       await user.click(description);
-      expect(screen.queryByRole('list', { name: SUGGESTION_LIST })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: SUGGESTION_LIST }),
+      ).not.toBeInTheDocument();
       expect(asked()).toBe(0);
 
       await user.type(screen.getByLabelText('CUI'), 'RO 87654321');
@@ -853,7 +956,9 @@ describe('Factură nouă', () => {
 
       await user.type(screen.getByLabelText('CUI'), '9');
       await user.click(description);
-      expect(screen.queryByRole('list', { name: SUGGESTION_LIST })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('list', { name: SUGGESTION_LIST }),
+      ).not.toBeInTheDocument();
     });
   });
 });
@@ -871,11 +976,17 @@ describe('Company invoicing cards', () => {
       ...route,
       'PATCH /accountants/1/companies/7': (init) => {
         body = JSON.parse(String(init?.body));
-        return { status: 200, body: company({ iban: 'RO49AAAA1B31007593840000' }) };
+        return {
+          status: 200,
+          body: company({ iban: 'RO49AAAA1B31007593840000' }),
+        };
       },
     });
     await screen.findByRole('heading', { name: 'Date pentru facturi' });
-    await user.type(screen.getByLabelText('IBAN'), 'ro49 aaaa 1b31 0075 9384 0000');
+    await user.type(
+      screen.getByLabelText('IBAN'),
+      'ro49 aaaa 1b31 0075 9384 0000',
+    );
     await user.type(screen.getByLabelText('Banca'), 'Banca X');
     await user.click(screen.getByRole('button', { name: 'Salvează' }));
     await waitFor(() =>
