@@ -38,8 +38,10 @@ export const MAX_LEGAL_YEAR = 2100;
 /** An indexed corpus older than this is reported as possibly outdated. */
 export const LAW_CORPUS_MAX_AGE_DAYS = 30;
 export const MS_PER_DAY = 86_400_000;
-export const INGEST_MAX_RETRIES = 4;
-export const INGEST_RETRY_BASE_MS = 1000;
+export const INGEST_MAX_RETRIES = 6;
+export const INGEST_RETRY_BASE_MS = 5000;
+export const INGEST_RETRY_MAX_MS = 60_000;
+export const INGEST_BATCH_DELAY_MS = 2000;
 export const FETCH_LAW_TIMEOUT_MS = 60_000;
 export const GEMINI_REQUEST_TIMEOUT_MS = 45_000;
 export const GEMINI_TEMPERATURE = 0.1;

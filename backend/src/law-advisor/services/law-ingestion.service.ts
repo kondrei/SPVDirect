@@ -10,8 +10,10 @@ import { DataSource } from 'typeorm';
 import {
   EMBED_BATCH_SIZE,
   FETCH_LAW_TIMEOUT_MS,
+  INGEST_BATCH_DELAY_MS,
   INGEST_MAX_RETRIES,
   INGEST_RETRY_BASE_MS,
+  INGEST_RETRY_MAX_MS,
   LAW_ADVISOR_UNCONFIGURED_MESSAGE,
   LAW_CHUNKER_VERSION,
   LAW_INGEST_NO_CHUNKS_MESSAGE,
@@ -321,6 +323,9 @@ export class LawIngestionService {
       this.logger.log(
         `Indexed ${progress.embeddedChunks + progress.reusedChunks}/${chunks.length} chunks (${progress.embeddedChunks} new, ${progress.reusedChunks} reused)`,
       );
+      if (start + EMBED_BATCH_SIZE < pendingUnique.length) {
+        await sleep(INGEST_BATCH_DELAY_MS);
+      }
     }
   }
 
@@ -498,7 +503,10 @@ export class LawIngestionService {
         if (!retryable || attempt >= INGEST_MAX_RETRIES) {
           throw error;
         }
-        const delayMs = INGEST_RETRY_BASE_MS * 2 ** (attempt - 1);
+        const delayMs = Math.min(
+          INGEST_RETRY_BASE_MS * 2 ** (attempt - 1),
+          INGEST_RETRY_MAX_MS,
+        );
         this.logger.warn(
           `Batch embedding rate-limited (attempt ${attempt}/${INGEST_MAX_RETRIES}), retrying in ${delayMs} ms`,
         );

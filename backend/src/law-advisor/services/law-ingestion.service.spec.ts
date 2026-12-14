@@ -7,7 +7,11 @@ import {
 import type { DataSource, EntityManager } from 'typeorm';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  EMBED_BATCH_SIZE,
+  INGEST_BATCH_DELAY_MS,
   INGEST_MAX_RETRIES,
+  INGEST_RETRY_BASE_MS,
+  INGEST_RETRY_MAX_MS,
   LAW_CHUNKER_VERSION,
 } from '../dto/law-advisor.constants.js';
 import {
@@ -392,6 +396,53 @@ describe('LawIngestionService', () => {
       expect(caught).toBeInstanceOf(ServiceUnavailableException);
       expect(embedTexts).toHaveBeenCalledTimes(INGEST_MAX_RETRIES);
     } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('caps retry backoff at INGEST_RETRY_MAX_MS and pauses INGEST_BATCH_DELAY_MS between batches', async () => {
+    vi.useFakeTimers();
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    try {
+      const multiBatchHtml = [
+        '<p>Legea nr. 227/2015 privind Codul fiscal</p>',
+        '<p>TITLUL VII - TVA</p>',
+        ...Array.from(
+          { length: EMBED_BATCH_SIZE + 1 },
+          (_, i) =>
+            `<p>ART. ${i + 1} - Articol test ${i + 1}</p><p>(1) Prevedere fiscală unică numărul ${i + 1}.</p>`,
+        ),
+      ].join('\n');
+      httpGet.mockResolvedValueOnce({
+        data: Buffer.from(multiBatchHtml, 'utf8'),
+        headers: { 'content-type': 'text/html; charset=utf-8' },
+      });
+
+      embedTexts
+        .mockImplementationOnce((texts: readonly string[]) =>
+          Promise.resolve(texts.map(() => [0.1, 0.2, 0.3])),
+        )
+        .mockRejectedValue(new ServiceUnavailableException('429'));
+
+      const promise = service.ingest({
+        key: LawDocumentKey.CodFiscal,
+        title: 'Codul Fiscal',
+        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme_2023.htm',
+      });
+      const handled = promise.catch((error: unknown) => error);
+      await vi.runAllTimersAsync();
+      const caught = await handled;
+
+      expect(caught).toBeInstanceOf(ServiceUnavailableException);
+      const delays = setTimeoutSpy.mock.calls.map(([, ms]) => ms);
+      expect(delays).toContain(INGEST_BATCH_DELAY_MS);
+      expect(delays).toContain(INGEST_RETRY_BASE_MS);
+      expect(delays).toContain(INGEST_RETRY_MAX_MS);
+      expect(delays.every((ms) => typeof ms === 'number' && ms <= INGEST_RETRY_MAX_MS)).toBe(
+        true,
+      );
+    } finally {
+      setTimeoutSpy.mockRestore();
       vi.useRealTimers();
     }
   });
