@@ -34,8 +34,10 @@ import { Invoice } from '../invoices/invoice.entity.js';
 import { InvoiceRepository } from '../invoices/repositories/invoice.repository.js';
 import { LawChunk } from '../law-advisor/law-chunk.entity.js';
 import { LawDocument } from '../law-advisor/law-document.entity.js';
+import { LawIngestionRun } from '../law-advisor/law-ingestion-run.entity.js';
 import { LawChunkRepository } from '../law-advisor/repositories/law-chunk.repository.js';
 import { LawDocumentRepository } from '../law-advisor/repositories/law-document.repository.js';
+import { LawIngestionRunRepository } from '../law-advisor/repositories/law-ingestion-run.repository.js';
 import { AdvisoryLockRepository } from './repositories/advisory-lock.repository.js';
 
 const REPOSITORIES = [
@@ -57,6 +59,7 @@ const REPOSITORIES = [
   InvoiceRepository,
   LawDocumentRepository,
   LawChunkRepository,
+  LawIngestionRunRepository,
   AdvisoryLockRepository,
 ];
 
@@ -82,6 +85,7 @@ const REPOSITORIES = [
       Invoice,
       LawDocument,
       LawChunk,
+      LawIngestionRun,
     ]),
   ],
   providers: REPOSITORIES,

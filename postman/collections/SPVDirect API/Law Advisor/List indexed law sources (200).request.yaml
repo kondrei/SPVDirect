@@ -5,6 +5,14 @@ scripts:
   - type: afterResponse
     code: |-
       pm.test('Status 200', () => pm.response.to.have.status(200));
-      pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));
+      pm.test('Returns array with provenance fields', () => {
+        const items = pm.response.json();
+        pm.expect(items).to.be.an('array');
+        for (const item of items) {
+          pm.expect(item.sourceHash).to.be.a('string');
+          pm.expect(item.fetchedAt).to.be.a('string');
+          pm.expect(item.chunkerVersion).to.be.a('number');
+        }
+      });
     language: text/javascript
 order: 1000

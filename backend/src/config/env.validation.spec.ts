@@ -186,7 +186,7 @@ describe('envValidationSchema: law advisor', () => {
       GEMINI_MODEL: 'gemini-3.8-flash',
       GEMINI_EMBEDDING_MODEL: 'gemini-embedding-2',
       ANAF_COD_FISCAL_URL:
-        'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme.htm',
+        'https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm',
     });
     expect(value.GEMINI_API_KEY).toBeUndefined();
   });

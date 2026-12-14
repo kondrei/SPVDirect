@@ -4,4 +4,8 @@ export abstract class EmbeddingProvider {
   abstract isConfigured(): boolean;
   abstract metadata(): EmbeddingMetadata;
   abstract embedText(text: string, accountantId?: number): Promise<number[]>;
+  abstract embedTexts(
+    texts: readonly string[],
+    accountantId?: number,
+  ): Promise<number[][]>;
 }

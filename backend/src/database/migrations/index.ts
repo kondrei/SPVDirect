@@ -27,6 +27,7 @@ import { AccountantMfaTable1792700000000 } from './1792700000000-AccountantMfaTa
 import { AccountantMfaRequest1792800000000 } from './1792800000000-AccountantMfaRequest.js';
 import { LawAdvisorRag1792900000000 } from './1792900000000-LawAdvisorRag.js';
 import { FiscalCalendar1792900000000 } from './1792900000000-FiscalCalendar.js';
+import { LawAdvisorProvenance1793000000000 } from './1793000000000-LawAdvisorProvenance.js';
 
 export const migrations = [
   InitialSchema1790200000000,
@@ -58,4 +59,5 @@ export const migrations = [
   AccountantMfaRequest1792800000000,
   LawAdvisorRag1792900000000,
   FiscalCalendar1792900000000,
+  LawAdvisorProvenance1793000000000,
 ];

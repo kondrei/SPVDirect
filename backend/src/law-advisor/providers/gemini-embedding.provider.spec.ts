@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiLogsService } from '../../api-logs/api-logs.service.js';
 import { ApiLogMethod, ApiLogService } from '../../api-logs/dto/api-log.enums.js';
 import type { Env } from '../../config/env.validation.js';
-import { EMBEDDING_DIMENSIONS } from '../dto/law-advisor.constants.js';
+import {
+  EMBED_BATCH_SIZE,
+  EMBEDDING_DIMENSIONS,
+} from '../dto/law-advisor.constants.js';
 import { EmbeddingProviderName } from '../dto/law-advisor.enums.js';
 import { GeminiEmbeddingProvider } from './gemini-embedding.provider.js';
 
@@ -85,10 +88,57 @@ describe('GeminiEmbeddingProvider', () => {
     );
   });
 
-  it('throws 502 when Gemini returns an unexpected vector dimension', async () => {
+  it('batches embedTexts in slices of EMBED_BATCH_SIZE and logs one batchEmbedContents call per batch', async () => {
+    await expect(provider.embedTexts([])).resolves.toEqual([]);
+    expect(embedContent).not.toHaveBeenCalled();
+
+    const inputs = Array.from(
+      { length: EMBED_BATCH_SIZE + 2 },
+      (_, idx) => `Fragment ${idx}`,
+    );
+    embedContent.mockImplementation(
+      ({ contents }: { contents: { parts: { text: string }[] }[] }) => ({
+        embeddings: contents.map((_, idx) => ({
+          values: Array.from(
+            { length: EMBEDDING_DIMENSIONS },
+            () => (idx + 1) * 0.01,
+          ),
+        })),
+      }),
+    );
+
+    const vectors = await provider.embedTexts(inputs);
+
+    expect(vectors).toHaveLength(EMBED_BATCH_SIZE + 2);
+    expect(embedContent).toHaveBeenCalledTimes(2);
+    expect(recordLog).toHaveBeenCalledTimes(2);
+    expect(recordLog).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        endpoint: 'batchEmbedContents:gemini-embedding-2',
+        details: { batchSize: EMBED_BATCH_SIZE },
+        statusCode: 200,
+      }),
+    );
+    expect(recordLog).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        endpoint: 'batchEmbedContents:gemini-embedding-2',
+        details: { batchSize: 2 },
+        statusCode: 200,
+      }),
+    );
+  });
+
+  it('throws 502 when Gemini returns an unexpected vector count or dimension', async () => {
     embedContent.mockResolvedValueOnce({ embeddings: [{ values: [0.1, 0.2] }] });
 
     await expect(provider.embedText('Art. 319')).rejects.toBeInstanceOf(
+      BadGatewayException,
+    );
+
+    embedContent.mockResolvedValueOnce({ embeddings: [] });
+    await expect(provider.embedTexts(['Art. 319'])).rejects.toBeInstanceOf(
       BadGatewayException,
     );
   });
