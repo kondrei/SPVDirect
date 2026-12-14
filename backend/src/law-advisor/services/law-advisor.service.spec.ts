@@ -111,6 +111,7 @@ describe('LawAdvisorService', () => {
   let isChatConfigured: ReturnType<typeof vi.fn>;
   let isEmbeddingConfigured: ReturnType<typeof vi.fn>;
   let generateAnswer: ReturnType<typeof vi.fn>;
+  let streamAnswer: ReturnType<typeof vi.fn>;
   let embedText: ReturnType<typeof vi.fn>;
   let listAllDocs: ReturnType<typeof vi.fn>;
   let hybridSearch: ReturnType<typeof vi.fn>;
@@ -131,6 +132,20 @@ describe('LawAdvisorService', () => {
       webSources: [],
       toolCalls: [],
     });
+    streamAnswer = vi.fn().mockImplementation(
+      async (req: { onChunk: (t: string) => void }) => {
+        req.onChunk('Conform art. 319 ');
+        req.onChunk('alin. (16), factura se emite până pe data de 15.');
+        return {
+          text: 'Conform art. 319 alin. (16), factura se emite până pe data de 15.',
+          model: 'gemini-3.8-flash',
+          provider: LlmProvider.Gemini,
+          usage: { inputTokens: 1200, outputTokens: 90 },
+          webSources: [],
+          toolCalls: [],
+        };
+      },
+    );
     const llmChatProvider = {
       isConfigured: isChatConfigured,
       metadata: vi.fn().mockReturnValue({
@@ -138,6 +153,7 @@ describe('LawAdvisorService', () => {
         model: 'gemini-3.8-flash',
       }),
       generateAnswer,
+      streamAnswer,
     } as unknown as LlmChatProvider;
 
     isEmbeddingConfigured = vi.fn().mockReturnValue(true);
@@ -454,5 +470,48 @@ describe('LawAdvisorService', () => {
       new ServiceUnavailableException(LAW_ADVISOR_EMBEDDING_MISMATCH_MESSAGE),
     );
     expect(embedText).not.toHaveBeenCalled();
+  });
+
+  it('streams chunks via streamPreparedAsk and returns full citations and usage metadata', async () => {
+    const prepared = await service.prepareAsk(7, {
+      question: 'Care este termenul de facturare conform art. 319?',
+    });
+    const chunks: string[] = [];
+    const controller = new AbortController();
+
+    const result = await service.streamPreparedAsk(7, prepared, {
+      signal: controller.signal,
+      onChunk: (delta) => chunks.push(delta),
+    });
+
+    expect(chunks).toEqual([
+      'Conform art. 319 ',
+      'alin. (16), factura se emite până pe data de 15.',
+    ]);
+    expect(streamAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountantId: 7,
+        signal: controller.signal,
+      }),
+    );
+    expect(result.citations).toHaveLength(1);
+    expect(result.usage).toEqual({ inputTokens: 1200, outputTokens: 90 });
+  });
+
+  it('emits LAW_ADVISOR_NO_MATCH_ANSWER chunk without calling streamAnswer when no chunks match locally', async () => {
+    hybridSearch.mockResolvedValueOnce([]);
+    const prepared = await service.prepareAsk(7, {
+      question: 'Care este salariul minim în Germania?',
+    });
+    const chunks: string[] = [];
+
+    const result = await service.streamPreparedAsk(7, prepared, {
+      onChunk: (delta) => chunks.push(delta),
+    });
+
+    expect(streamAnswer).not.toHaveBeenCalled();
+    expect(chunks).toEqual([LAW_ADVISOR_NO_MATCH_ANSWER]);
+    expect(result.answer).toBe(LAW_ADVISOR_NO_MATCH_ANSWER);
+    expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
   });
 });

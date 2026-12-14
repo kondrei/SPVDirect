@@ -228,3 +228,13 @@ export enum FiscalObligationCode {
   F089Energy = 'F089_ENERGY',
   AccizeMonthly = 'ACCIZE_MONTHLY',
 }
+
+export enum LlmProvider {
+  Gemini = 'gemini',
+}
+
+export enum LawAdvisorStreamEvent {
+  Chunk = 'chunk',
+  Done = 'done',
+  Error = 'error',
+}

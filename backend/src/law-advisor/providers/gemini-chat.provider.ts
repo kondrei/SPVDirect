@@ -28,6 +28,7 @@ import type {
   LawWebSource,
   LlmAnswerRequest,
   LlmAnswerResult,
+  LlmStreamAnswerRequest,
   LlmToolCall,
 } from '../dto/law-advisor.types.js';
 import {
@@ -46,11 +47,13 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
-function extractWebSources(response: GenerateContentResponse): LawWebSource[] {
+function collectWebSources(
+  response: GenerateContentResponse,
+  seen: Set<string>,
+  sources: LawWebSource[],
+): void {
   const chunks =
     response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-  const seen = new Set<string>();
-  const sources: LawWebSource[] = [];
 
   for (const chunk of chunks) {
     const uri = chunk.web?.uri?.trim();
@@ -61,6 +64,11 @@ function extractWebSources(response: GenerateContentResponse): LawWebSource[] {
       url: uri,
     });
   }
+}
+
+function extractWebSources(response: GenerateContentResponse): LawWebSource[] {
+  const sources: LawWebSource[] = [];
+  collectWebSources(response, new Set<string>(), sources);
   return sources;
 }
 
@@ -92,6 +100,44 @@ function buildGeminiTools(request: LlmAnswerRequest): Tool[] | undefined {
     });
   }
   return tools.length > 0 ? tools : undefined;
+}
+
+async function consumeGeminiStream(
+  stream: AsyncIterable<GenerateContentResponse>,
+  model: string,
+  onChunk: (textDelta: string) => void,
+): Promise<LlmAnswerResult> {
+  const textParts: string[] = [];
+  const seenUrls = new Set<string>();
+  const webSources: LawWebSource[] = [];
+  const toolCalls: LlmToolCall[] = [];
+  let inputTokens: number | null = null;
+  let outputTokens: number | null = null;
+
+  for await (const chunk of stream) {
+    const delta = chunk.text ?? '';
+    if (delta.length > 0) {
+      textParts.push(delta);
+      onChunk(delta);
+    }
+    if (chunk.usageMetadata?.promptTokenCount !== undefined) {
+      inputTokens = chunk.usageMetadata.promptTokenCount;
+    }
+    if (chunk.usageMetadata?.candidatesTokenCount !== undefined) {
+      outputTokens = chunk.usageMetadata.candidatesTokenCount;
+    }
+    collectWebSources(chunk, seenUrls, webSources);
+    toolCalls.push(...extractToolCalls(chunk));
+  }
+
+  return {
+    text: textParts.join('').trim(),
+    model,
+    provider: LlmProvider.Gemini,
+    usage: { inputTokens, outputTokens },
+    webSources,
+    toolCalls,
+  };
 }
 
 @Injectable()
@@ -175,6 +221,73 @@ export class GeminiChatProvider extends LlmChatProvider {
           outcome.details = { response: result };
           return result;
         } catch (error) {
+          outcome.statusCode = extractHttpStatus(error);
+          outcome.error = extractSafeErrorMessage(error);
+          throw toUpstreamHttpException(outcome.statusCode);
+        }
+      },
+    );
+  }
+
+  async streamAnswer(
+    request: LlmStreamAnswerRequest,
+  ): Promise<LlmAnswerResult> {
+    const client = this.requireClient();
+    const model = this.configService.get('GEMINI_MODEL', { infer: true });
+    const tools = buildGeminiTools(request);
+    const thinkingConfig = GEMINI_3_MODEL_RE.test(model)
+      ? { thinkingLevel: ThinkingLevel.LOW }
+      : undefined;
+    const requestPayload = {
+      model,
+      contents: request.userPrompt,
+      systemInstruction: request.systemInstruction,
+      temperature: GEMINI_TEMPERATURE,
+      maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+      ...(thinkingConfig ? { thinkingConfig } : {}),
+      enableWebSearch: Boolean(request.enableWebSearch),
+      ...(tools ? { tools } : {}),
+    };
+
+    return trackApiCall(
+      this.apiLogsService,
+      {
+        accountantId: request.accountantId ?? null,
+        anafConnectionId: null,
+        companyId: null,
+        service: ApiLogService.Gemini,
+        method: ApiLogMethod.Post,
+        endpoint: `${LawAdvisorOperation.StreamAnswer}:${model}`,
+        details: { request: requestPayload },
+      },
+      async (outcome) => {
+        try {
+          const stream = await client.models.generateContentStream({
+            model,
+            contents: request.userPrompt,
+            config: {
+              systemInstruction: request.systemInstruction,
+              temperature: GEMINI_TEMPERATURE,
+              maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
+              ...(thinkingConfig ? { thinkingConfig } : {}),
+              ...(tools ? { tools } : {}),
+              ...(request.signal ? { abortSignal: request.signal } : {}),
+            },
+          });
+
+          const result = await consumeGeminiStream(
+            stream,
+            model,
+            request.onChunk,
+          );
+          outcome.statusCode = 200;
+          outcome.details = { response: result };
+          return result;
+        } catch (error) {
+          if (request.signal?.aborted) {
+            outcome.error = 'Client aborted stream';
+            throw error;
+          }
           outcome.statusCode = extractHttpStatus(error);
           outcome.error = extractSafeErrorMessage(error);
           throw toUpstreamHttpException(outcome.statusCode);

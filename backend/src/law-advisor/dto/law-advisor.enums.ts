@@ -12,8 +12,15 @@ export enum LawDocumentKey {
 
 export enum LawAdvisorOperation {
   GenerateAnswer = 'generateContent',
+  StreamAnswer = 'generateContentStream',
   EmbedText = 'embedContent',
   BatchEmbedTexts = 'batchEmbedContents',
+}
+
+export enum LawAdvisorStreamEvent {
+  Chunk = 'chunk',
+  Done = 'done',
+  Error = 'error',
 }
 
 export enum LawIngestionOutcome {

@@ -155,3 +155,15 @@ export const ACTIVITY_LABELS: Record<ActivityAction, { label: string; tone: Tone
     tone: 'danger',
   },
 };
+
+export const LAW_ADVISOR_QUESTION_MIN_LENGTH = 5;
+export const LAW_ADVISOR_QUESTION_MAX_LENGTH = 200;
+export const LAW_ADVISOR_STREAM_TIMEOUT_MS = 60_000;
+export const LAW_ADVISOR_DISCLAIMER_TEXT =
+  'Răspunsurile au caracter informativ și nu înlocuiesc consultanța juridică sau fiscală oficială.';
+export const LAW_ADVISOR_RATE_LIMIT_MESSAGE =
+  'Ați trimis prea multe întrebări într-un timp scurt. Așteptați un minut și reîncercați.';
+export const LAW_ADVISOR_TIMEOUT_MESSAGE =
+  'Timpul de așteptare pentru răspuns a expirat. Încercați din nou.';
+export const LAW_ADVISOR_NETWORK_MESSAGE =
+  'Conexiunea cu serverul SPVDirect a fost întreruptă. Verificați rețeaua și reîncercați.';

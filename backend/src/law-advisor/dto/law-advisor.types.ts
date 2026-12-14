@@ -35,6 +35,11 @@ export interface LlmAnswerRequest {
   accountantId?: number;
 }
 
+export interface LlmStreamAnswerRequest extends LlmAnswerRequest {
+  onChunk: (textDelta: string) => void;
+  signal?: AbortSignal;
+}
+
 export interface LlmAnswerResult {
   text: string;
   model: string;
@@ -151,6 +156,20 @@ export interface LawAdvisorAnswer {
   provider: LlmProvider;
   model: string;
   usage: LlmTokenUsage;
+}
+
+export interface PreparedLawAdvisorAsk {
+  question: string;
+  questionYears: number[];
+  hits: HybridSearchHit[];
+  corpus: LawCorpusMetadata;
+  warnings: string[];
+  enableWebSearch: boolean;
+}
+
+export interface LawAdvisorStreamCallbacks {
+  onChunk: (textDelta: string) => void;
+  signal?: AbortSignal;
 }
 
 export interface LawSourceSummary {

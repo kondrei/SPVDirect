@@ -1,0 +1,26 @@
+$kind: http-request
+url: "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask/stream"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: text/event-stream
+body:
+  type: json
+  content: |-
+    {
+      "question": "Care este termenul de emitere a facturii conform art. 319 din Codul Fiscal?",
+      "maxSources": 4
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 200 or 503 when not configured/indexed', () => pm.expect([200, 503]).to.include(pm.response.code));
+      if (pm.response.code === 200) {
+        pm.test('SSE stream contains done metadata event', () => {
+          pm.expect(pm.response.headers.get('Content-Type')).to.include('text/event-stream');
+          const text = pm.response.text();
+          pm.expect(text).to.include('event: done');
+        });
+      }
+    language: text/javascript
+order: 6000

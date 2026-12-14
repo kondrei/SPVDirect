@@ -12,6 +12,7 @@ import { useCompanies } from '../api/hooks/companies';
 import { useConnections } from '../api/hooks/connections';
 import { useLogout, useMe } from '../api/hooks/auth';
 import { EmptyState } from '../components/EmptyState';
+import { AnuskaChatWidget } from '../components/law-advisor/AnuskaChatWidget';
 import {
   Button,
   ButtonLink,
@@ -227,6 +228,7 @@ export function AppLayout() {
           </Card>
         )}
       </main>
+      {own ? <AnuskaChatWidget accountantId={user.id} /> : null}
     </div>
   );
 }
