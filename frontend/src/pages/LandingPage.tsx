@@ -92,6 +92,26 @@ const FEATURES: Feature[] = [
     ],
   },
   {
+    icon: 'calendar',
+    title: 'Calendar fiscal',
+    text: 'Termenele fiscale ale tuturor firmelor din portofoliu, calculate automat și verificate cu calendarul oficial ANAF.',
+    points: [
+      'Calcul automat pe baza vectorului fiscal al fiecărei firme',
+      'Urmărirea și marcarea declarațiilor depuse',
+      'Notificări pe email înaintea termenelor scadente',
+    ],
+  },
+  {
+    icon: 'search',
+    title: 'Asistent legislativ fiscal',
+    text: 'Răspunsuri rapide la întrebări de legislație fiscală românească cu Anuska, bazate pe actele normative în vigoare.',
+    points: [
+      'Căutare hibridă în Codul fiscal și legislația conexă',
+      'Răspunsuri cu citări exacte ale articolelor de lege',
+      'Disponibil direct din orice pagină a aplicației',
+    ],
+  },
+  {
     icon: 'truck',
     title: 'RO e-Transport',
     text: 'Declararea transporturilor de bunuri cu risc fiscal ridicat și obținerea codurilor UIT.',
@@ -208,9 +228,9 @@ export function LandingPage() {
           <Wordmark />
         </a>
         <nav className="landing-nav" aria-label="Secțiuni">
+          <a href="#functionalitati">Funcționalități</a>
           <a href="#aplicatia">Aplicația</a>
           <a href="#cifre">Cifre</a>
-          <a href="#functionalitati">Funcționalități</a>
           <a href="#securitate">Securitate</a>
         </nav>
         <div className="spv-row">
@@ -266,20 +286,6 @@ export function LandingPage() {
 
         <section
           className="landing-section"
-          id="aplicatia"
-          aria-labelledby="aplicatia-title"
-        >
-          <div className="landing-section-head">
-            <h2 id="aplicatia-title">Aplicația</h2>
-            <p>Prezentarea aplicatiei in imagini. Datele sunt de exemplu.</p>
-          </div>
-          <AppPreview theme={theme} />
-        </section>
-
-        <Counters />
-
-        <section
-          className="landing-section"
           id="functionalitati"
           aria-labelledby="functionalitati-title"
         >
@@ -315,6 +321,20 @@ export function LandingPage() {
             ))}
           </div>
         </section>
+
+        <section
+          className="landing-section"
+          id="aplicatia"
+          aria-labelledby="aplicatia-title"
+        >
+          <div className="landing-section-head">
+            <h2 id="aplicatia-title">Aplicația</h2>
+            <p>Prezentarea aplicatiei in imagini. Datele sunt de exemplu.</p>
+          </div>
+          <AppPreview theme={theme} />
+        </section>
+
+        <Counters />
 
         <section className="landing-section" aria-labelledby="pasi-title">
           <div className="landing-section-head">
