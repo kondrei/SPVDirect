@@ -43,7 +43,11 @@ describe('landing page', () => {
     expect(within(counters).getByText('Contabili activi')).toBeInTheDocument();
     expect(within(counters).getByText(/Actualizat la/)).toBeInTheDocument();
     const features = screen.getByRole('region', { name: 'Funcționalități' });
+    const appPreview = screen.getByRole('region', { name: 'Aplicația' });
+    expect(features.compareDocumentPosition(appPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(features).getByRole('heading', { name: 'RO e-Factura' })).toBeInTheDocument();
+    expect(within(features).getByRole('heading', { name: 'Calendar fiscal' })).toBeInTheDocument();
+    expect(within(features).getByRole('heading', { name: 'Asistent legislativ fiscal' })).toBeInTheDocument();
     expect(within(features).getByText('În curând')).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: 'Autentificare' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Cont nou' })).toHaveAttribute('aria-selected', 'false');
