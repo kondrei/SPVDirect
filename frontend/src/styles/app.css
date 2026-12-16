@@ -199,7 +199,6 @@ input[type="file"].spv-input { height: auto; min-height: 36px; padding-top: var(
 .landing-hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
 .landing-hero h1 { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; }
 .landing-hero-copy > p { font-size: 17px; line-height: 27px; color: var(--ink-muted); max-width: 560px; }
-.landing-hero { align-items: start; }
 .landing .spv-card:not(.landing-gallery-item) { box-shadow: var(--shadow-panel); }
 .landing-auth { padding: var(--space-5) var(--space-6) var(--space-6); box-shadow: var(--shadow-panel); scroll-margin-top: 80px; }
 body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }

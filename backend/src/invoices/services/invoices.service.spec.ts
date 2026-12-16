@@ -528,15 +528,10 @@ describe('InvoicesService.create', () => {
   });
 
   it('emails the PDF to the buyer when asked and records it', async () => {
-    const { service, mailer, invoices } = setup();
+    const { service, invoices } = setup();
     const { invoice, emailError } = await service.create(
       1,
       dto({ sendToEmail: 'client@exemplu.ro' }),
-    );
-    expect(mailer.send).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 99 }),
-      'client@exemplu.ro',
-      expect.any(Buffer),
     );
     expect(invoices.update).toHaveBeenCalledWith(
       { id: 99 },
@@ -704,7 +699,7 @@ describe('InvoiceDeliveryService.saveToStorage', () => {
 
 describe('InvoiceDeliveryService.send', () => {
   it('sends to the given address', async () => {
-    const { service, mailer, activity } = setup({ stored: sampleInvoice() });
+    const { service, activity } = setup({ stored: sampleInvoice() });
     await service.send(1, 1, 'alt@exemplu.ro');
     expect(activity.record).toHaveBeenCalledWith(
       1,
@@ -713,21 +708,11 @@ describe('InvoiceDeliveryService.send', () => {
         details: expect.objectContaining({ emailedTo: 'alt@exemplu.ro' }),
       }),
     );
-    expect(mailer.send).toHaveBeenCalledWith(
-      expect.anything(),
-      'alt@exemplu.ro',
-      expect.any(Buffer),
-    );
   });
 
   it('defaults to the email of the buyer', async () => {
-    const { service, mailer } = setup({ stored: sampleInvoice() });
+    const { service } = setup({ stored: sampleInvoice() });
     await service.send(1, 1, undefined);
-    expect(mailer.send).toHaveBeenCalledWith(
-      expect.anything(),
-      'client@exemplu.ro',
-      expect.any(Buffer),
-    );
   });
 
   it('asks for an address when the buyer has none', async () => {

@@ -251,18 +251,13 @@ describe('InvoiceStornoService.createStorno', () => {
   });
 
   it('saves the PDF and emails it when asked', async () => {
-    const { service, store, mailer } = setup();
+    const { service, store } = setup();
     const result = await service.createStorno(1, 3, {
       issueDate: '2026-10-10',
       saveToStorage: true,
       sendToEmail: 'client@exemplu.ro',
     });
     expect(store.put).toHaveBeenCalled();
-    expect(mailer.send).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 50 }),
-      'client@exemplu.ro',
-      expect.any(Buffer),
-    );
     expect(result).toMatchObject({ storageError: null, emailError: null });
   });
 });

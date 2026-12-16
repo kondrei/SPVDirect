@@ -20,16 +20,29 @@ import { formatDateTime } from '../lib/format';
 import { safeNext } from '../lib/safeNext';
 import { AppPreview } from './landing/AppPreview';
 import { AuthPanel, authTab, type AuthTab } from './landing/AuthPanel';
+import { GithubCollaborateInvite } from '../components/GithubCollaborateInvite';
 
 const numberFmt = new Intl.NumberFormat('ro-RO');
 
-const COUNTERS: { key: keyof Omit<PublicStats, 'updatedAt'>; label: string; icon: IconName }[] = [
+const COUNTERS: {
+  key: keyof Omit<PublicStats, 'updatedAt'>;
+  label: string;
+  icon: IconName;
+}[] = [
   { key: 'accountants', label: 'Contabili activi', icon: 'key' },
   { key: 'companies', label: 'Firme gestionate', icon: 'building' },
   { key: 'invoices', label: 'Facturi emise', icon: 'invoice' },
-  { key: 'efacturaUploads', label: 'Facturi acceptate în e-Factura', icon: 'upload' },
+  {
+    key: 'efacturaUploads',
+    label: 'Facturi acceptate în e-Factura',
+    icon: 'upload',
+  },
   { key: 'spvMessages', label: 'Mesaje SPV arhivate', icon: 'download' },
-  { key: 'anafConnections', label: 'Certificate ANAF conectate', icon: 'certificate' },
+  {
+    key: 'anafConnections',
+    label: 'Certificate ANAF conectate',
+    icon: 'certificate',
+  },
 ];
 
 interface Feature {
@@ -115,15 +128,27 @@ const FEATURES: Feature[] = [
     icon: 'truck',
     title: 'RO e-Transport',
     text: 'Declararea transporturilor de bunuri cu risc fiscal ridicat și obținerea codurilor UIT.',
-    points: ['Construit pe aceeași conexiune ANAF', 'Istoric al declarațiilor pe firmă'],
+    points: [
+      'Construit pe aceeași conexiune ANAF',
+      'Istoric al declarațiilor pe firmă',
+    ],
     soon: true,
   },
 ];
 
 const STEPS = [
-  { title: 'Creați contul', text: 'Cererea de cont este verificată și aprobată de echipa SPVDirect.' },
-  { title: 'Conectați certificatul', text: 'Autorizați SPVDirect pe logincert.anaf.ro, o singură dată pentru fiecare certificat.' },
-  { title: 'Adăugați firmele', text: 'Introduceți CUI-urile clienților. Facturile și mesajele SPV sunt la un clic distanță.' },
+  {
+    title: 'Creați contul',
+    text: 'Cererea de cont este verificată și aprobată de echipa SPVDirect.',
+  },
+  {
+    title: 'Conectați certificatul',
+    text: 'Autorizați SPVDirect pe logincert.anaf.ro, o singură dată pentru fiecare certificat.',
+  },
+  {
+    title: 'Adăugați firmele',
+    text: 'Introduceți CUI-urile clienților. Facturile și mesajele SPV sunt la un clic distanță.',
+  },
 ];
 
 const SECURITY = [
@@ -143,7 +168,11 @@ function Counters() {
     status = 'Cifrele nu sunt disponibile momentan. Reveniți în câteva minute.';
   }
   return (
-    <section className="landing-section" id="cifre" aria-labelledby="cifre-title">
+    <section
+      className="landing-section"
+      id="cifre"
+      aria-labelledby="cifre-title"
+    >
       <div className="landing-section-head">
         <h2 id="cifre-title">SPVDirect în cifre</h2>
         <p>{status}</p>
@@ -173,7 +202,8 @@ export function LandingPage() {
   const [scrollOnLoad] = useState(wantsAuth);
 
   useEffect(() => {
-    if (scrollOnLoad) document.getElementById('cont')?.scrollIntoView?.({ block: 'start' });
+    if (scrollOnLoad)
+      document.getElementById('cont')?.scrollIntoView?.({ block: 'start' });
   }, [scrollOnLoad]);
 
   const selectTab = (next: AuthTab) => {
@@ -189,14 +219,28 @@ export function LandingPage() {
 
   const openAuth = (next: AuthTab) => {
     selectTab(next);
-    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById('cont')?.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    requestAnimationFrame(() => document.getElementById(`auth-tab-${next}`)?.focus({ preventScroll: true }));
+    const reduce = globalThis.matchMedia?.(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    document.getElementById('cont')?.scrollIntoView?.({
+      behavior: reduce ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    requestAnimationFrame(() =>
+      document
+        .getElementById(`auth-tab-${next}`)
+        ?.focus({ preventScroll: true }),
+    );
   };
 
   if (me.data && wantsAuth) {
     const next = params.get('next');
-    return <Navigate to={next ? safeNext(next) : accountantPath(me.data.id, '')} replace />;
+    return (
+      <Navigate
+        to={next ? safeNext(next) : accountantPath(me.data.id, '')}
+        replace
+      />
+    );
   }
 
   let account: ReactNode;
@@ -212,7 +256,13 @@ export function LandingPage() {
       </div>
     );
   } else if (me.isPending) {
-    account = <div className="spv-card landing-auth landing-auth-wait" id="cont" aria-busy="true" />;
+    account = (
+      <div
+        className="spv-card landing-auth landing-auth-wait"
+        id="cont"
+        aria-busy="true"
+      />
+    );
   } else {
     account = <AuthPanel tab={tab} onTab={selectTab} />;
   }
@@ -395,6 +445,7 @@ export function LandingPage() {
 
       <footer className="landing-foot">
         <Wordmark />
+        <GithubCollaborateInvite className="landing-github-invite" />
         <span className="muted small">
           © {new Date().getFullYear()} SPVDirect. Nu este un serviciu oficial
           ANAF.

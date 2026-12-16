@@ -35,16 +35,6 @@ import type {
 import { LawAdvisorSessionsService } from './services/law-advisor-sessions.service.js';
 import { LawAdvisorService } from './services/law-advisor.service.js';
 
-function writeSseEvent(
-  res: Response,
-  signal: AbortSignal,
-  event: LawAdvisorStreamEvent,
-  payload: unknown,
-): void {
-  if (signal.aborted || res.writableEnded) return;
-  res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
-}
-
 @Controller('accountants/:accountantId/law-advisor')
 @UseGuards(JwtAuthGuard, AccountantParamGuard)
 export class LawAdvisorController {
@@ -149,12 +139,17 @@ export class LawAdvisorController {
         {
           signal: abortController.signal,
           onChunk: (text) =>
-            writeSseEvent(res, abortController.signal, LawAdvisorStreamEvent.Chunk, {
-              text,
-            }),
+            this.writeSseEvent(
+              res,
+              abortController.signal,
+              LawAdvisorStreamEvent.Chunk,
+              {
+                text,
+              },
+            ),
         },
       );
-      writeSseEvent(
+      this.writeSseEvent(
         res,
         abortController.signal,
         LawAdvisorStreamEvent.Done,
@@ -166,7 +161,7 @@ export class LawAdvisorController {
           error instanceof HttpException
             ? errorMessage(error)
             : LAW_ADVISOR_UPSTREAM_ERROR_MESSAGE;
-        writeSseEvent(
+        this.writeSseEvent(
           res,
           abortController.signal,
           LawAdvisorStreamEvent.Error,
@@ -178,5 +173,15 @@ export class LawAdvisorController {
         res.end();
       }
     }
+  }
+
+  private writeSseEvent(
+    res: Response,
+    signal: AbortSignal,
+    event: LawAdvisorStreamEvent,
+    payload: unknown,
+  ): void {
+    if (signal.aborted || res.writableEnded) return;
+    res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
   }
 }
