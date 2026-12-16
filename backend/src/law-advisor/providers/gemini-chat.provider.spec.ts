@@ -12,7 +12,10 @@ import {
   GEMINI_MAX_OUTPUT_TOKENS,
   GEMINI_TEMPERATURE,
 } from '../dto/law-advisor.constants.js';
-import { LlmProvider } from '../dto/law-advisor.enums.js';
+import {
+  LawAdvisorMessageRole,
+  LlmProvider,
+} from '../dto/law-advisor.enums.js';
 import { GeminiChatProvider } from './gemini-chat.provider.js';
 
 class TestGeminiChatProvider extends GeminiChatProvider {
@@ -363,6 +366,47 @@ describe('GeminiChatProvider', () => {
         service: ApiLogService.Gemini,
         statusCode: null,
         error: 'Client aborted stream',
+      }),
+    );
+  });
+
+  it('formats prior session history turns as Gemini user/model Content[] items before the current prompt', async () => {
+    await provider.streamAnswer({
+      systemInstruction: 'sys',
+      userPrompt: 'CONTEXT LEGISLATIV:\n...\nÎNTREBARE UTILIZATOR:\nDar cota redusă?',
+      history: [
+        {
+          role: LawAdvisorMessageRole.User,
+          content: 'Care este cota standard de TVA?',
+        },
+        {
+          role: LawAdvisorMessageRole.Advisor,
+          content: 'Cota standard este 19%.',
+        },
+      ],
+      onChunk: () => undefined,
+    });
+
+    expect(generateContentStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        contents: [
+          {
+            role: 'user',
+            parts: [{ text: 'Care este cota standard de TVA?' }],
+          },
+          {
+            role: 'model',
+            parts: [{ text: 'Cota standard este 19%.' }],
+          },
+          {
+            role: 'user',
+            parts: [
+              {
+                text: 'CONTEXT LEGISLATIV:\n...\nÎNTREBARE UTILIZATOR:\nDar cota redusă?',
+              },
+            ],
+          },
+        ],
       }),
     );
   });

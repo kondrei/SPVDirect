@@ -199,7 +199,6 @@ input[type="file"].spv-input { height: auto; min-height: 36px; padding-top: var(
 .landing-hero-copy { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
 .landing-hero h1 { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -0.02em; }
 .landing-hero-copy > p { font-size: 17px; line-height: 27px; color: var(--ink-muted); max-width: 560px; }
-.landing-hero { align-items: start; }
 .landing .spv-card:not(.landing-gallery-item) { box-shadow: var(--shadow-panel); }
 .landing-auth { padding: var(--space-5) var(--space-6) var(--space-6); box-shadow: var(--shadow-panel); scroll-margin-top: 80px; }
 body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
@@ -356,6 +355,49 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
   background: var(--surface-sunken);
   border-bottom: 1px solid var(--line);
 }
+.anuska-session-bar {
+  padding: var(--space-2) var(--space-4);
+  background: var(--surface-raised);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.anuska-session-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.anuska-session-select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.anuska-session-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.anuska-rename-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.anuska-rename-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.anuska-tip {
+  margin-bottom: var(--space-3);
+}
+.anuska-history-state {
+  margin: auto 0;
+  text-align: center;
+  padding: var(--space-4);
+}
 
 .anuska-messages {
   flex: 1;
@@ -455,6 +497,10 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
 .anuska-form .spv-textarea { min-height: 60px; max-height: 140px; }
 .anuska-form-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .anuska-counter { font-size: 12px; line-height: 16px; }
+
+@media (max-width: 860px), (hover: none) and (pointer: coarse) {
+  .anuska-icon-btn { min-width: 44px; min-height: 44px; }
+}
 
 @media (max-width: 600px) {
   .anuska-launcher { right: var(--space-4); bottom: var(--space-4); }

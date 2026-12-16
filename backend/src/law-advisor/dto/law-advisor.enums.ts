@@ -35,3 +35,9 @@ export enum LawCode {
   CodFiscal = 'Legea nr. 227/2015',
   NormeMetodologice = 'H.G. nr. 1/2016',
 }
+
+export enum LawAdvisorMessageRole {
+  User = 'user',
+  Advisor = 'advisor',
+}
+

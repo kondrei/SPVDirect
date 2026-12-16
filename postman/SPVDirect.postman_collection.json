@@ -46,6 +46,10 @@
       "value": ""
     },
     {
+      "key": "lawSessionId",
+      "value": ""
+    },
+    {
       "key": "allowConnectionDelete",
       "value": "false"
     },
@@ -3807,6 +3811,215 @@
             },
             "url": "{{baseUrl}}/accountants/2147483647/law-advisor/ask/stream"
           }
+        },
+        {
+          "name": "Create Law Advisor session (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Returns created session\", () => {",
+                  "  pm.expect(body.id).to.be.a(\"number\");",
+                  "  pm.expect(body.title).to.eql(\"Plafon micro 2026\");",
+                  "});",
+                  "pm.collectionVariables.set(\"lawSessionId\", String(body.id));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plafon micro 2026\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions"
+          }
+        },
+        {
+          "name": "List Law Advisor sessions (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Includes created session\", () => {",
+                  "  const items = pm.response.json();",
+                  "  const expectedId = Number(pm.collectionVariables.get(\"lawSessionId\"));",
+                  "  pm.expect(items.some((s) => s.id === expectedId)).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions"
+          }
+        },
+        {
+          "name": "List Law Advisor sessions - another accountant (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/2147483647/law-advisor/sessions"
+          }
+        },
+        {
+          "name": "Get Law Advisor session messages (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Returns chronological messages array\", () => {",
+                  "  pm.expect(pm.response.json()).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/{{lawSessionId}}/messages"
+          }
+        },
+        {
+          "name": "Get Law Advisor session messages - unknown session (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/2147483647/messages"
+          }
+        },
+        {
+          "name": "Rename Law Advisor session (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Updates title\", () => {",
+                  "  pm.expect(pm.response.json().title).to.eql(\"Plafon microîntreprinderi art. 52\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plafon microîntreprinderi art. 52\"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/{{lawSessionId}}"
+          }
+        },
+        {
+          "name": "Rename Law Advisor session - blank title (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \"\n}"
+            },
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/{{lawSessionId}}"
+          }
+        },
+        {
+          "name": "Delete Law Advisor session (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/{{lawSessionId}}"
+          }
+        },
+        {
+          "name": "Delete Law Advisor session - already deleted (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions/{{lawSessionId}}"
+          }
         }
       ]
     },
@@ -4235,6 +4448,24 @@
               "raw": "{\n  \"question\": \"Care sunt cotele de TVA conform art. 291?\"\n}"
             },
             "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/ask/stream"
+          }
+        },
+        {
+          "name": "List Law Advisor sessions - no session (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions"
           }
         }
       ]

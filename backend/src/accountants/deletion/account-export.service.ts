@@ -18,6 +18,15 @@ import { ZipStream } from '../../companies/deletion/zip-stream.js';
 import { CompaniesService } from '../../companies/services/companies.service.js';
 import { AccountantNotificationSettingsRepository } from '../../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
 import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
+import type { ExportedLawAdvisorSession } from '../../law-advisor/dto/law-advisor.types.js';
+import type { LawAdvisorMessage } from '../../law-advisor/law-advisor-message.entity.js';
+import type { LawAdvisorSession } from '../../law-advisor/law-advisor-session.entity.js';
+import { LawAdvisorMessageRepository } from '../../law-advisor/repositories/law-advisor-message.repository.js';
+import { LawAdvisorSessionRepository } from '../../law-advisor/repositories/law-advisor-session.repository.js';
+import {
+  toMessageView,
+  toSessionSummary,
+} from '../../law-advisor/services/law-advisor-sessions.service.js';
 import { AccountantsService } from '../services/accountants.service.js';
 import {
   ACTIVITY_HEADER,
@@ -38,6 +47,8 @@ export class AccountExportService {
     private readonly activityLogsService: ActivityLogsService,
     private readonly accountantNotificationSettingsRepository: AccountantNotificationSettingsRepository,
     private readonly fiscalNotificationDeliveryRepository: FiscalNotificationDeliveryRepository,
+    private readonly lawAdvisorSessionRepository: LawAdvisorSessionRepository,
+    private readonly lawAdvisorMessageRepository: LawAdvisorMessageRepository,
   ) {}
 
   async export(accountantId: number, now = new Date()): Promise<CompanyExport> {
@@ -54,6 +65,7 @@ export class AccountExportService {
           activity,
           notificationSettings,
           notificationDeliveries,
+          lawAdvisorSessions,
         ] = await Promise.all([
           this.companiesService.list(accountantId),
           this.anafConnectionRepository.listInOrder(accountantId),
@@ -64,6 +76,7 @@ export class AccountExportService {
           this.fiscalNotificationDeliveryRepository.findAccountantDigests(
             accountantId,
           ),
+          this.lawAdvisorSessionRepository.listAllOfAccountant(accountantId),
         ]);
         zip.add(AccountExportFile.Profile, json(profile));
         if (notificationSettings) {
@@ -84,6 +97,16 @@ export class AccountExportService {
           zip.add(
             AccountExportFile.NotificationDeliveries,
             json(notificationDeliveries),
+          );
+        }
+        if (lawAdvisorSessions.length > 0) {
+          const sessionMessages =
+            await this.lawAdvisorMessageRepository.listForSessions(
+              lawAdvisorSessions.map((session) => session.id),
+            );
+          zip.add(
+            AccountExportFile.LawAdvisorSessions,
+            json(packLawAdvisorSessions(lawAdvisorSessions, sessionMessages)),
           );
         }
         zip.add(
@@ -173,4 +196,25 @@ function activityRow(a: ActivityItem): CsvValue[] {
 
 function companyRow(c: Company): CsvValue[] {
   return [c.id, c.cui, c.name, folder(c), c.createdAt];
+}
+
+function packLawAdvisorSessions(
+  sessions: readonly LawAdvisorSession[],
+  messages: readonly LawAdvisorMessage[],
+): ExportedLawAdvisorSession[] {
+  const bySession = new Map<number, LawAdvisorMessage[]>();
+  for (const message of messages) {
+    const bucket = bySession.get(message.sessionId);
+    if (bucket) {
+      bucket.push(message);
+    } else {
+      bySession.set(message.sessionId, [message]);
+    }
+  }
+  return sessions.map((session) => ({
+    ...toSessionSummary(session),
+    messages: (bySession.get(session.id) ?? []).map((message) =>
+      toMessageView(message),
+    ),
+  }));
 }

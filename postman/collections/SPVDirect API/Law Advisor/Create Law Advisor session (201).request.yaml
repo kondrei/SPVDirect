@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{baseUrl}}/accountants/{{accountantId}}/law-advisor/sessions"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "title": "Plafon micro 2026"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status 201', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('Returns created session', () => {
+        pm.expect(body.id).to.be.a('number');
+        pm.expect(body.title).to.eql('Plafon micro 2026');
+      });
+      pm.collectionVariables.set('lawSessionId', String(body.id));
+    language: text/javascript
+order: 9000

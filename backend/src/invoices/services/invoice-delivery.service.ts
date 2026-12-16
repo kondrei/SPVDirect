@@ -140,7 +140,12 @@ export class InvoiceDeliveryService {
       );
     }
     try {
-      await this.mailAndRecord(invoice, recipient, await this.pdfFor(invoice));
+      await this.mailAndRecord(
+        invoice,
+        recipient,
+        await this.pdfFor(invoice),
+        await this.xml(accountantId, id).then((f) => f.content),
+      );
     } catch (err) {
       if (err instanceof BadGatewayException) throw err;
       throw new BadGatewayException(
@@ -199,8 +204,9 @@ export class InvoiceDeliveryService {
     invoice: Invoice,
     to: string,
     pdf: Buffer,
+    xml?: Buffer | undefined,
   ): Promise<void> {
-    await this.invoiceMailer.send(invoice, to, pdf);
+    await this.invoiceMailer.send(invoice, to, pdf, xml);
     const emailedAt = new Date();
     await this.invoiceRepository.update(invoice.id, {
       emailedTo: to,

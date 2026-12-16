@@ -16,6 +16,8 @@ import { CompanyObligationCompletion } from '../fiscal-calendar/company-obligati
 import { FiscalCalendarOverride } from '../fiscal-calendar/fiscal-calendar-override.entity.js';
 import { FiscalNotificationDelivery } from '../fiscal-calendar/fiscal-notification-delivery.entity.js';
 import { Invoice } from '../invoices/invoice.entity.js';
+import { LawAdvisorMessage } from '../law-advisor/law-advisor-message.entity.js';
+import { LawAdvisorSession } from '../law-advisor/law-advisor-session.entity.js';
 import { LawChunk } from '../law-advisor/law-chunk.entity.js';
 import { LawDocument } from '../law-advisor/law-document.entity.js';
 import { LawIngestionRun } from '../law-advisor/law-ingestion-run.entity.js';
@@ -37,6 +39,8 @@ export const entities = [
   FiscalCalendarOverride,
   FiscalNotificationDelivery,
   Invoice,
+  LawAdvisorMessage,
+  LawAdvisorSession,
   LawChunk,
   LawDocument,
   LawIngestionRun,

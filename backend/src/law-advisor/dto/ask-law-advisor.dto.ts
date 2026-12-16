@@ -42,4 +42,13 @@ export class AskLawAdvisorDto {
   @IsOptional()
   @IsBoolean({ message: 'Opțiunea useWebSearch trebuie să fie booleană.' })
   useWebSearch?: boolean;
+
+  @IsOptional()
+  @IsInt({
+    message: 'Identificatorul conversației trebuie să fie un număr întreg.',
+  })
+  @Min(1, {
+    message: 'Identificatorul conversației trebuie să fie cel puțin 1.',
+  })
+  sessionId?: number;
 }

@@ -215,7 +215,7 @@ export class LawChunkRepository {
       documentId: Number(row.documentId),
       documentKey: row.documentKey,
       documentTitle: row.documentTitle,
-      sourceUrl: row.sourceUrl,
+      sourceUrl: `${row.sourceUrl}#A${row.articleRef?.split(' ').pop() ?? ''}`,
       sourceHash: row.sourceHash,
       documentFetchedAt:
         row.documentFetchedAt instanceof Date

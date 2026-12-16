@@ -207,7 +207,7 @@ describe('LawChunkRepository', () => {
         documentId: 2,
         documentKey: 'cod_fiscal',
         documentTitle: 'Codul Fiscal',
-        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme_2023.htm',
+        sourceUrl: 'https://static.anaf.ro/Cod_fiscal_norme_2023.htm#A319',
         sourceHash: 'sha-doc',
         documentFetchedAt: new Date('2026-12-13T08:00:00.000Z'),
         lawEdition: 'LEGEA nr. 204/2026',

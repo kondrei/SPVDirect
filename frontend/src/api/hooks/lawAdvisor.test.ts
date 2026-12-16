@@ -106,10 +106,20 @@ describe('streamLawAdvisor', () => {
     await expect(
       streamLawAdvisor({
         accountantId: 1,
-        input: { question: 'Care este cota standard de TVA?' },
+        input: { question: 'Care este cota standard de TVA?', sessionId: 44 },
         onChunk: vi.fn(),
         onDone: vi.fn(),
       }),
     ).rejects.toThrow('Serviciul AI este indisponibil momentan.');
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      '/api/accountants/1/law-advisor/ask/stream',
+      expect.objectContaining({
+        body: JSON.stringify({
+          question: 'Care este cota standard de TVA?',
+          sessionId: 44,
+        }),
+      }),
+    );
   });
 });

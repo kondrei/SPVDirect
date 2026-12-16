@@ -432,4 +432,5 @@ export const SCREENSHOT_API: Record<string, unknown> = {
   [`${prefix}/fiscal-calendar/upcoming`]: UPCOMING_DEADLINES,
   [`${prefix}/fiscal-calendar`]: FISCAL_CALENDAR,
   [`${prefix}/notification-settings`]: NOTIFICATION_SETTINGS,
+  [`${prefix}/law-advisor/sessions`]: [],
 };
