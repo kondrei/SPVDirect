@@ -21,10 +21,12 @@ import {
   lawWarningStaleEdition,
   lawWarningYearNotConfirmed,
   MAX_EXCERPT_LENGTH,
+  MAX_RETRIEVAL_CONTEXT_QUESTIONS,
   MS_PER_DAY,
   QUESTION_ARTICLE_REF_RE,
   RETRIEVAL_OVERFETCH_FACTOR,
 } from '../dto/law-advisor.constants.js';
+import { LawAdvisorMessageRole } from '../dto/law-advisor.enums.js';
 import type {
   HybridSearchHit,
   LawAdvisorAnswer,
@@ -34,6 +36,7 @@ import type {
   LawSourceSummary,
   LlmAnswerResult,
   LlmChatMetadata,
+  LlmConversationTurn,
   PreparedLawAdvisorAsk,
 } from '../dto/law-advisor.types.js';
 import { dedupeHits, stripChunkLocationPrefix } from '../helpers/dedupe-hits.js';
@@ -43,6 +46,7 @@ import { EmbeddingProvider } from '../providers/embedding.provider.js';
 import { LlmChatProvider } from '../providers/llm-chat.provider.js';
 import { LawChunkRepository } from '../repositories/law-chunk.repository.js';
 import { LawDocumentRepository } from '../repositories/law-document.repository.js';
+import { LawAdvisorSessionsService } from './law-advisor-sessions.service.js';
 
 export function extractArticleRefs(question: string): string[] {
   const seen = new Set<string>();
@@ -64,6 +68,36 @@ export function extractArticleRefs(question: string): string[] {
 export function extractQuestionYears(question: string): number[] {
   const withoutActNumbers = question.replaceAll(ACT_NUMBER_YEAR_RE, ' ');
   return extractLegalYears(withoutActNumbers);
+}
+
+function resolveArticleRefs(
+  question: string,
+  history: readonly LlmConversationTurn[],
+): string[] {
+  const direct = extractArticleRefs(question);
+  if (direct.length > 0) return direct;
+
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    const turn = history[index];
+    if (turn.role !== LawAdvisorMessageRole.User) continue;
+    const inherited = extractArticleRefs(turn.content);
+    if (inherited.length > 0) return inherited;
+    break;
+  }
+  return [];
+}
+
+function buildRetrievalEmbeddingInput(
+  question: string,
+  history: readonly LlmConversationTurn[],
+): string {
+  const recentQuestions = history
+    .filter((turn) => turn.role === LawAdvisorMessageRole.User)
+    .slice(-MAX_RETRIEVAL_CONTEXT_QUESTIONS)
+    .map((turn) => turn.content);
+  return recentQuestions.length > 0
+    ? [...recentQuestions, question].join('\n')
+    : question;
 }
 
 function buildExcerpt(content: string): string {
@@ -303,6 +337,7 @@ export class LawAdvisorService {
     private readonly embeddingProvider: EmbeddingProvider,
     private readonly lawDocumentRepository: LawDocumentRepository,
     private readonly lawChunkRepository: LawChunkRepository,
+    private readonly lawAdvisorSessionsService: LawAdvisorSessionsService,
   ) {}
 
   async listSources(): Promise<LawSourceSummary[]> {
@@ -329,6 +364,15 @@ export class LawAdvisorService {
     accountantId: number,
     dto: AskLawAdvisorDto,
   ): Promise<PreparedLawAdvisorAsk> {
+    const askedAt = new Date();
+    const history =
+      dto.sessionId === undefined
+        ? []
+        : await this.lawAdvisorSessionsService.loadHistoryForSession(
+            accountantId,
+            dto.sessionId,
+          );
+
     if (
       !this.llmChatProvider.isConfigured() ||
       !this.embeddingProvider.isConfigured()
@@ -356,10 +400,11 @@ export class LawAdvisorService {
 
     const question = dto.question.trim();
     const maxSources = dto.maxSources ?? DEFAULT_MAX_SOURCES;
-    const articleRefs = extractArticleRefs(question);
+    const articleRefs = resolveArticleRefs(question, history);
     const questionYears = extractQuestionYears(question);
+    const embeddingInput = buildRetrievalEmbeddingInput(question, history);
     const queryEmbedding = await this.embeddingProvider.embedText(
-      question,
+      embeddingInput,
       accountantId,
     );
 
@@ -383,7 +428,7 @@ export class LawAdvisorService {
       latestFetchedAt,
       hits,
       questionYears,
-      now: new Date(),
+      now: askedAt,
     });
 
     const webSearchAllowed = this.configService.get(
@@ -399,6 +444,9 @@ export class LawAdvisorService {
       corpus,
       warnings,
       enableWebSearch,
+      sessionId: dto.sessionId ?? null,
+      history,
+      askedAt,
     };
   }
 
@@ -407,18 +455,34 @@ export class LawAdvisorService {
     dto: AskLawAdvisorDto,
   ): Promise<LawAdvisorAnswer> {
     const prepared = await this.prepareAsk(accountantId, dto);
-    if (prepared.hits.length === 0 && !prepared.enableWebSearch) {
-      return buildNoMatchAnswer(prepared, this.llmChatProvider.metadata());
+    const answer =
+      prepared.hits.length === 0 && !prepared.enableWebSearch
+        ? buildNoMatchAnswer(prepared, this.llmChatProvider.metadata())
+        : buildGeneratedAnswer(
+            prepared,
+            await this.llmChatProvider.generateAnswer({
+              systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
+              userPrompt: buildUserPrompt(prepared),
+              ...(prepared.history.length > 0
+                ? { history: prepared.history }
+                : {}),
+              enableWebSearch: prepared.enableWebSearch,
+              accountantId,
+            }),
+          );
+
+    if (prepared.sessionId === null) {
+      return answer;
     }
 
-    const generated = await this.llmChatProvider.generateAnswer({
-      systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
-      userPrompt: buildUserPrompt(prepared),
-      enableWebSearch: prepared.enableWebSearch,
+    const savedSessionId = await this.lawAdvisorSessionsService.recordExchange({
       accountantId,
+      sessionId: prepared.sessionId,
+      question: prepared.question,
+      askedAt: prepared.askedAt,
+      answer,
     });
-
-    return buildGeneratedAnswer(prepared, generated);
+    return { ...answer, sessionId: savedSessionId };
   }
 
   async streamPreparedAsk(
@@ -426,24 +490,40 @@ export class LawAdvisorService {
     prepared: PreparedLawAdvisorAsk,
     callbacks: LawAdvisorStreamCallbacks,
   ): Promise<LawAdvisorAnswer> {
+    let answer: LawAdvisorAnswer;
+
     if (prepared.hits.length === 0 && !prepared.enableWebSearch) {
       callbacks.onChunk(LAW_ADVISOR_NO_MATCH_ANSWER);
-      return buildNoMatchAnswer(prepared, this.llmChatProvider.metadata());
+      answer = buildNoMatchAnswer(prepared, this.llmChatProvider.metadata());
+    } else {
+      const generated = await this.llmChatProvider.streamAnswer({
+        systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
+        userPrompt: buildUserPrompt(prepared),
+        ...(prepared.history.length > 0 ? { history: prepared.history } : {}),
+        enableWebSearch: prepared.enableWebSearch,
+        accountantId,
+        onChunk: callbacks.onChunk,
+        signal: callbacks.signal,
+      });
+
+      if (!generated.text) {
+        callbacks.onChunk(LAW_ADVISOR_NO_MATCH_ANSWER);
+      }
+
+      answer = buildGeneratedAnswer(prepared, generated);
     }
 
-    const generated = await this.llmChatProvider.streamAnswer({
-      systemInstruction: LAW_ADVISOR_SYSTEM_PROMPT,
-      userPrompt: buildUserPrompt(prepared),
-      enableWebSearch: prepared.enableWebSearch,
+    if (callbacks.signal?.aborted) {
+      return answer;
+    }
+
+    const savedSessionId = await this.lawAdvisorSessionsService.recordExchange({
       accountantId,
-      onChunk: callbacks.onChunk,
-      signal: callbacks.signal,
+      sessionId: prepared.sessionId,
+      question: prepared.question,
+      askedAt: prepared.askedAt,
+      answer,
     });
-
-    if (!generated.text) {
-      callbacks.onChunk(LAW_ADVISOR_NO_MATCH_ANSWER);
-    }
-
-    return buildGeneratedAnswer(prepared, generated);
+    return { ...answer, sessionId: savedSessionId };
   }
 }

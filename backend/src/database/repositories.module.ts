@@ -32,9 +32,13 @@ import { FiscalCalendarOverrideRepository } from '../fiscal-calendar/repositorie
 import { FiscalNotificationDeliveryRepository } from '../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
 import { Invoice } from '../invoices/invoice.entity.js';
 import { InvoiceRepository } from '../invoices/repositories/invoice.repository.js';
+import { LawAdvisorMessage } from '../law-advisor/law-advisor-message.entity.js';
+import { LawAdvisorSession } from '../law-advisor/law-advisor-session.entity.js';
 import { LawChunk } from '../law-advisor/law-chunk.entity.js';
 import { LawDocument } from '../law-advisor/law-document.entity.js';
 import { LawIngestionRun } from '../law-advisor/law-ingestion-run.entity.js';
+import { LawAdvisorMessageRepository } from '../law-advisor/repositories/law-advisor-message.repository.js';
+import { LawAdvisorSessionRepository } from '../law-advisor/repositories/law-advisor-session.repository.js';
 import { LawChunkRepository } from '../law-advisor/repositories/law-chunk.repository.js';
 import { LawDocumentRepository } from '../law-advisor/repositories/law-document.repository.js';
 import { LawIngestionRunRepository } from '../law-advisor/repositories/law-ingestion-run.repository.js';
@@ -57,6 +61,8 @@ const REPOSITORIES = [
   FiscalCalendarOverrideRepository,
   FiscalNotificationDeliveryRepository,
   InvoiceRepository,
+  LawAdvisorMessageRepository,
+  LawAdvisorSessionRepository,
   LawDocumentRepository,
   LawChunkRepository,
   LawIngestionRunRepository,
@@ -83,6 +89,8 @@ const REPOSITORIES = [
       FiscalCalendarOverride,
       FiscalNotificationDelivery,
       Invoice,
+      LawAdvisorMessage,
+      LawAdvisorSession,
       LawDocument,
       LawChunk,
       LawIngestionRun,

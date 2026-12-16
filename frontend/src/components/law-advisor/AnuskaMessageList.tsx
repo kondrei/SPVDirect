@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { LawAdvisorMessageRole } from '../../api/enums';
 import type {
   AnuskaChatMessage,
   LawCitation,
@@ -189,7 +190,7 @@ export function AnuskaMessageList({
   return (
     <div className="anuska-messages-inner">
       {messages.map((message) =>
-        message.role === 'user' ? (
+        message.role === LawAdvisorMessageRole.User ? (
           <article
             key={message.id}
             className="anuska-msg anuska-msg-user"

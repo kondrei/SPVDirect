@@ -238,3 +238,8 @@ export enum LawAdvisorStreamEvent {
   Done = 'done',
   Error = 'error',
 }
+
+export enum LawAdvisorMessageRole {
+  User = 'user',
+  Advisor = 'advisor',
+}

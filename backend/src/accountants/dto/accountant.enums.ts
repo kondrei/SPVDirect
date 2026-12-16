@@ -18,4 +18,5 @@ export enum AccountExportFile {
   UnmatchedSpv = 'spv-fara-firma',
   NotificationSettings = 'setari-notificari.json',
   NotificationDeliveries = 'notificari-fiscale.json',
+  LawAdvisorSessions = 'conversatii-anuska.json',
 }

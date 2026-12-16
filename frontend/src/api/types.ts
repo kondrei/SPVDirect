@@ -16,6 +16,7 @@ import {
   FiscalProfileSource,
   ImportStatus,
   IncomeTaxRegime,
+  LawAdvisorMessageRole,
   LlmProvider,
   MessageFilter,
   MfaMethod,
@@ -829,12 +830,42 @@ export interface LawAdvisorAnswer {
   provider: LlmProvider;
   model: string;
   usage: LlmTokenUsage;
+  sessionId?: number;
 }
 
 export interface AskLawAdvisorInput {
   question: string;
   maxSources?: number;
   useWebSearch?: boolean;
+  sessionId?: number;
+}
+
+export interface LawAdvisorSessionSummary {
+  id: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LawAdvisorMessageView {
+  id: number;
+  sessionId: number;
+  role: LawAdvisorMessageRole;
+  content: string;
+  citations: LawCitation[];
+  webSources: LawWebSource[];
+  warnings: string[];
+  usage: LlmTokenUsage | null;
+  createdAt: string;
+}
+
+export interface CreateLawAdvisorSessionInput {
+  title?: string;
+}
+
+export interface RenameLawAdvisorSessionInput {
+  sessionId: number;
+  title: string;
 }
 
 export interface StreamLawAdvisorOptions {
@@ -850,7 +881,7 @@ export interface ParsedSseEvent {
   data: string;
 }
 
-export type AnuskaChatRole = 'user' | 'advisor';
+export type AnuskaChatRole = LawAdvisorMessageRole;
 
 export interface AnuskaChatMessage {
   id: string;

@@ -1,3 +1,4 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   LAW_ADVISOR_NETWORK_MESSAGE,
   LAW_ADVISOR_RATE_LIMIT_MESSAGE,
@@ -5,13 +6,127 @@ import {
   LAW_ADVISOR_TIMEOUT_MESSAGE,
 } from '../../common/constants';
 import { accountantPath } from '../../hooks/useAppPath';
-import { API_URL, ApiError, errorDetails, errorMessage } from '../client';
+import { api, API_URL, ApiError, errorDetails, errorMessage } from '../client';
 import { LawAdvisorStreamEvent } from '../enums';
 import type {
+  CreateLawAdvisorSessionInput,
   LawAdvisorAnswer,
+  LawAdvisorMessageView,
+  LawAdvisorSessionSummary,
   ParsedSseEvent,
+  RenameLawAdvisorSessionInput,
   StreamLawAdvisorOptions,
 } from '../types';
+import { requirePath, useAccountantApiPath } from './accountantPath';
+import { keys } from './queryKeys';
+
+function useLawAdvisorSessionsPath() {
+  return useAccountantApiPath('/law-advisor/sessions');
+}
+
+export function useLawAdvisorSessions({
+  enabled = true,
+}: { enabled?: boolean } = {}) {
+  const path = useLawAdvisorSessionsPath();
+  return useQuery({
+    queryKey: keys.lawAdvisorSessions,
+    queryFn: () => api<LawAdvisorSessionSummary[]>(requirePath(path)),
+    enabled: enabled && Boolean(path),
+  });
+}
+
+export function useLawAdvisorMessages(
+  sessionId: number | null,
+  { enabled = true }: { enabled?: boolean } = {},
+) {
+  const path = useLawAdvisorSessionsPath();
+  return useQuery({
+    queryKey: keys.lawAdvisorMessages(sessionId ?? 0),
+    queryFn: () => {
+      if (
+        sessionId === null ||
+        !Number.isSafeInteger(sessionId) ||
+        sessionId < 1
+      ) {
+        throw new ApiError(404, 'Conversația nu a fost găsită.');
+      }
+      return api<LawAdvisorMessageView[]>(
+        `${requirePath(path)}/${sessionId}/messages`,
+      );
+    },
+    enabled: enabled && Boolean(path) && sessionId !== null && sessionId >= 1,
+  });
+}
+
+export function useCreateLawAdvisorSession() {
+  const queryClient = useQueryClient();
+  const path = useLawAdvisorSessionsPath();
+  return useMutation({
+    mutationFn: (dto: CreateLawAdvisorSessionInput = {}) =>
+      api<LawAdvisorSessionSummary>(requirePath(path), {
+        method: 'POST',
+        json: dto,
+      }),
+    onSuccess: (created) => {
+      queryClient.setQueryData<LawAdvisorSessionSummary[]>(
+        keys.lawAdvisorSessions,
+        (prev) =>
+          prev
+            ? [created, ...prev.filter((item) => item.id !== created.id)]
+            : [created],
+      );
+      void queryClient.invalidateQueries({
+        queryKey: keys.lawAdvisorSessions,
+        exact: true,
+      });
+    },
+  });
+}
+
+export function useRenameLawAdvisorSession() {
+  const queryClient = useQueryClient();
+  const path = useLawAdvisorSessionsPath();
+  return useMutation({
+    mutationFn: ({ sessionId, title }: RenameLawAdvisorSessionInput) =>
+      api<LawAdvisorSessionSummary>(`${requirePath(path)}/${sessionId}`, {
+        method: 'PATCH',
+        json: { title },
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<LawAdvisorSessionSummary[]>(
+        keys.lawAdvisorSessions,
+        (prev) =>
+          prev?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: keys.lawAdvisorSessions,
+        exact: true,
+      });
+    },
+  });
+}
+
+export function useDeleteLawAdvisorSession() {
+  const queryClient = useQueryClient();
+  const path = useLawAdvisorSessionsPath();
+  return useMutation({
+    mutationFn: (sessionId: number) =>
+      api<void>(`${requirePath(path)}/${sessionId}`, { method: 'DELETE' }),
+    onSuccess: (_value, sessionId) => {
+      queryClient.removeQueries({
+        queryKey: keys.lawAdvisorMessages(sessionId),
+      });
+      queryClient.setQueryData<LawAdvisorSessionSummary[]>(
+        keys.lawAdvisorSessions,
+        (prev) => prev?.filter((item) => item.id !== sessionId),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: keys.lawAdvisorSessions,
+        exact: true,
+      });
+    },
+  });
+}
 
 export function parseSseBlock(block: string): ParsedSseEvent | null {
   const lines = block.split('\n');
@@ -150,7 +265,12 @@ export async function streamLawAdvisor(
       signal,
       () => timedOut,
     );
-    await handleLawAdvisorResponse(res, { onChunk, onDone }, signal, () => timedOut);
+    await handleLawAdvisorResponse(
+      res,
+      { onChunk, onDone },
+      signal,
+      () => timedOut,
+    );
   } finally {
     globalThis.clearTimeout(timer);
     signal?.removeEventListener('abort', onCallerAbort);

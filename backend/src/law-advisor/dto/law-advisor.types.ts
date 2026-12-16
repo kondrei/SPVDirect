@@ -1,5 +1,6 @@
 import type {
   EmbeddingProviderName,
+  LawAdvisorMessageRole,
   LawCode,
   LawDocumentKey,
   LawIngestionOutcome,
@@ -27,9 +28,15 @@ export interface LlmTokenUsage {
   outputTokens: number | null;
 }
 
+export interface LlmConversationTurn {
+  role: LawAdvisorMessageRole;
+  content: string;
+}
+
 export interface LlmAnswerRequest {
   systemInstruction: string;
   userPrompt: string;
+  history?: readonly LlmConversationTurn[];
   enableWebSearch?: boolean;
   tools?: LlmToolDefinition[];
   accountantId?: number;
@@ -156,6 +163,7 @@ export interface LawAdvisorAnswer {
   provider: LlmProvider;
   model: string;
   usage: LlmTokenUsage;
+  sessionId?: number;
 }
 
 export interface PreparedLawAdvisorAsk {
@@ -165,6 +173,43 @@ export interface PreparedLawAdvisorAsk {
   corpus: LawCorpusMetadata;
   warnings: string[];
   enableWebSearch: boolean;
+  sessionId: number | null;
+  history: LlmConversationTurn[];
+  askedAt: Date;
+}
+
+export interface LawAdvisorSessionSummary {
+  id: number;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LawAdvisorMessageView {
+  id: number;
+  sessionId: number;
+  role: LawAdvisorMessageRole;
+  content: string;
+  citations: LawCitation[];
+  webSources: LawWebSource[];
+  warnings: string[];
+  usage: LlmTokenUsage | null;
+  createdAt: string;
+}
+
+export interface InsertLawAdvisorMessageInput {
+  sessionId: number;
+  role: LawAdvisorMessageRole;
+  content: string;
+  citations?: LawCitation[];
+  webSources?: LawWebSource[];
+  warnings?: string[];
+  tokenUsage?: LlmTokenUsage | null;
+  createdAt?: Date;
+}
+
+export interface ExportedLawAdvisorSession extends LawAdvisorSessionSummary {
+  messages: LawAdvisorMessageView[];
 }
 
 export interface LawAdvisorStreamCallbacks {

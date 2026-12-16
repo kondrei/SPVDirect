@@ -19,6 +19,9 @@ export const keys = {
   companyFiscalProfile: (id: number) =>
     ['companies', id, 'fiscal-profile'] as const,
   notificationSettings: ['notification-settings'] as const,
+  lawAdvisorSessions: ['law-advisor-sessions'] as const,
+  lawAdvisorMessages: (sessionId: number) =>
+    ['law-advisor-sessions', sessionId, 'messages'] as const,
 };
 
 export function removeAccountData(qc: QueryClient): void {

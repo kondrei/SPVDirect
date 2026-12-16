@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import {
   GoogleGenAI,
   ThinkingLevel,
+  type Content,
   type GenerateContentResponse,
   type Tool,
 } from '@google/genai';
@@ -21,6 +22,7 @@ import {
   LAW_ADVISOR_UNCONFIGURED_MESSAGE,
 } from '../dto/law-advisor.constants.js';
 import {
+  LawAdvisorMessageRole,
   LawAdvisorOperation,
   LlmProvider,
 } from '../dto/law-advisor.enums.js';
@@ -28,6 +30,7 @@ import type {
   LawWebSource,
   LlmAnswerRequest,
   LlmAnswerResult,
+  LlmConversationTurn,
   LlmStreamAnswerRequest,
   LlmToolCall,
 } from '../dto/law-advisor.types.js';
@@ -102,6 +105,22 @@ function buildGeminiTools(request: LlmAnswerRequest): Tool[] | undefined {
   return tools.length > 0 ? tools : undefined;
 }
 
+function buildGeminiHistoryContents(
+  history: readonly LlmConversationTurn[],
+  userPrompt: string,
+): Content[] {
+  return [
+    ...history.map((turn) => ({
+      role: turn.role === LawAdvisorMessageRole.Advisor ? 'model' : 'user',
+      parts: [{ text: turn.content }],
+    })),
+    {
+      role: 'user',
+      parts: [{ text: userPrompt }],
+    },
+  ];
+}
+
 async function consumeGeminiStream(
   stream: AsyncIterable<GenerateContentResponse>,
   model: string,
@@ -166,12 +185,15 @@ export class GeminiChatProvider extends LlmChatProvider {
     const client = this.requireClient();
     const model = this.configService.get('GEMINI_MODEL', { infer: true });
     const tools = buildGeminiTools(request);
+    const contents = request.history?.length
+      ? buildGeminiHistoryContents(request.history, request.userPrompt)
+      : request.userPrompt;
     const thinkingConfig = GEMINI_3_MODEL_RE.test(model)
       ? { thinkingLevel: ThinkingLevel.LOW }
       : undefined;
     const requestPayload = {
       model,
-      contents: request.userPrompt,
+      contents,
       systemInstruction: request.systemInstruction,
       temperature: GEMINI_TEMPERATURE,
       maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
@@ -195,7 +217,7 @@ export class GeminiChatProvider extends LlmChatProvider {
         try {
           const response = await client.models.generateContent({
             model,
-            contents: request.userPrompt,
+            contents,
             config: {
               systemInstruction: request.systemInstruction,
               temperature: GEMINI_TEMPERATURE,
@@ -235,12 +257,15 @@ export class GeminiChatProvider extends LlmChatProvider {
     const client = this.requireClient();
     const model = this.configService.get('GEMINI_MODEL', { infer: true });
     const tools = buildGeminiTools(request);
+    const contents = request.history?.length
+      ? buildGeminiHistoryContents(request.history, request.userPrompt)
+      : request.userPrompt;
     const thinkingConfig = GEMINI_3_MODEL_RE.test(model)
       ? { thinkingLevel: ThinkingLevel.LOW }
       : undefined;
     const requestPayload = {
       model,
-      contents: request.userPrompt,
+      contents,
       systemInstruction: request.systemInstruction,
       temperature: GEMINI_TEMPERATURE,
       maxOutputTokens: GEMINI_MAX_OUTPUT_TOKENS,
@@ -264,7 +289,7 @@ export class GeminiChatProvider extends LlmChatProvider {
         try {
           const stream = await client.models.generateContentStream({
             model,
-            contents: request.userPrompt,
+            contents,
             config: {
               systemInstruction: request.systemInstruction,
               temperature: GEMINI_TEMPERATURE,

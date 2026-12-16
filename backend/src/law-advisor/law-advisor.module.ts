@@ -12,6 +12,7 @@ import { EmbeddingProvider } from './providers/embedding.provider.js';
 import { GeminiChatProvider } from './providers/gemini-chat.provider.js';
 import { GeminiEmbeddingProvider } from './providers/gemini-embedding.provider.js';
 import { LlmChatProvider } from './providers/llm-chat.provider.js';
+import { LawAdvisorSessionsService } from './services/law-advisor-sessions.service.js';
 import { LawAdvisorService } from './services/law-advisor.service.js';
 import { LawChunkerService } from './services/law-chunker.service.js';
 import { LawIngestionService } from './services/law-ingestion.service.js';
@@ -64,8 +65,9 @@ export function resolveEmbeddingProvider(
     },
     LawChunkerService,
     LawIngestionService,
+    LawAdvisorSessionsService,
     LawAdvisorService,
   ],
-  exports: [LawAdvisorService, LawIngestionService],
+  exports: [LawAdvisorService, LawAdvisorSessionsService, LawIngestionService],
 })
 export class LawAdvisorModule {}

@@ -13,6 +13,11 @@ import type { AccountantNotificationSettings } from '../../fiscal-calendar/accou
 import type { FiscalNotificationDelivery } from '../../fiscal-calendar/fiscal-notification-delivery.entity.js';
 import { AccountantNotificationSettingsRepository } from '../../fiscal-calendar/repositories/accountant-notification-settings.repository.js';
 import { FiscalNotificationDeliveryRepository } from '../../fiscal-calendar/repositories/fiscal-notification-delivery.repository.js';
+import { LawAdvisorMessageRole } from '../../law-advisor/dto/law-advisor.enums.js';
+import type { LawAdvisorMessage } from '../../law-advisor/law-advisor-message.entity.js';
+import type { LawAdvisorSession } from '../../law-advisor/law-advisor-session.entity.js';
+import { LawAdvisorMessageRepository } from '../../law-advisor/repositories/law-advisor-message.repository.js';
+import { LawAdvisorSessionRepository } from '../../law-advisor/repositories/law-advisor-session.repository.js';
 import type { AccountantsService } from '../services/accountants.service.js';
 import { AccountExportService } from './account-export.service.js';
 import type { ActivityLogsService } from '../../api-logs/activity-logs.service.js';
@@ -29,6 +34,8 @@ const COMPANIES = [
 function setup(
   notificationSettings: Partial<AccountantNotificationSettings> | null = null,
   digests: Partial<FiscalNotificationDelivery>[] = [],
+  lawSessions: LawAdvisorSession[] = [],
+  lawMessages: LawAdvisorMessage[] = [],
 ) {
   const accountants = {
     getProfile: vi.fn().mockResolvedValue({ id: 1, email: 'a@b.ro' }),
@@ -79,6 +86,12 @@ function setup(
   const deliveryRepo = {
     find: vi.fn().mockResolvedValue(digests),
   };
+  const lawSessionRepo = {
+    find: vi.fn().mockResolvedValue(lawSessions),
+  };
+  const lawMessageRepo = {
+    find: vi.fn().mockResolvedValue(lawMessages),
+  };
   const activity = fakeActivityLogs();
   const service = new AccountExportService(
     accountants as unknown as AccountantsService,
@@ -95,8 +108,23 @@ function setup(
     new FiscalNotificationDeliveryRepository(
       deliveryRepo as unknown as Repository<FiscalNotificationDelivery>,
     ),
+    new LawAdvisorSessionRepository(
+      lawSessionRepo as unknown as Repository<LawAdvisorSession>,
+    ),
+    new LawAdvisorMessageRepository(
+      lawMessageRepo as unknown as Repository<LawAdvisorMessage>,
+    ),
   );
-  return { service, accountants, writeCompany, messages, deliveryRepo, activity };
+  return {
+    service,
+    accountants,
+    writeCompany,
+    messages,
+    deliveryRepo,
+    lawSessionRepo,
+    lawMessageRepo,
+    activity,
+  };
 }
 
 async function unzip(result: CompanyExport): Promise<Record<string, string>> {
@@ -211,6 +239,63 @@ describe('AccountExportService', () => {
       }),
     );
     expect(files['spv-fara-firma.csv']).toBe('901');
+  });
+
+  it('includes conversatii-anuska.json with ordered messages when Law Advisor sessions exist', async () => {
+    const { service } = setup(
+      null,
+      [],
+      [
+        {
+          id: 5,
+          accountantId: 1,
+          title: 'Termen facturare art. 319',
+          createdAt: new Date('2026-12-15T10:00:00Z'),
+          updatedAt: new Date('2026-12-15T10:01:00Z'),
+        },
+      ],
+      [
+        {
+          id: 101,
+          sessionId: 5,
+          role: LawAdvisorMessageRole.User,
+          content: 'Care este termenul de facturare?',
+          citations: [],
+          webSources: [],
+          warnings: [],
+          tokenUsage: null,
+          createdAt: new Date('2026-12-15T10:00:00Z'),
+        },
+        {
+          id: 102,
+          sessionId: 5,
+          role: LawAdvisorMessageRole.Advisor,
+          content: 'Până la data de 15 a lunii următoare.',
+          citations: [],
+          webSources: [],
+          warnings: [],
+          tokenUsage: { inputTokens: 450, outputTokens: 28 },
+          createdAt: new Date('2026-12-15T10:00:02Z'),
+        },
+      ],
+    );
+    const files = await unzip(await service.export(1));
+    expect(files['conversatii-anuska.json']).toBeDefined();
+    const exported = JSON.parse(files['conversatii-anuska.json']) as {
+      id: number;
+      title: string;
+      messages: { role: string; usage: { inputTokens: number } | null }[];
+    }[];
+    expect(exported).toHaveLength(1);
+    expect(exported[0]).toMatchObject({
+      id: 5,
+      title: 'Termen facturare art. 319',
+    });
+    expect(exported[0].messages).toHaveLength(2);
+    expect(exported[0].messages[1].usage).toEqual({
+      inputTokens: 450,
+      outputTokens: 28,
+    });
   });
 
   it('answers 404 before streaming for an unknown account', async () => {

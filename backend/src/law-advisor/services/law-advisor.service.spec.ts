@@ -15,6 +15,7 @@ import {
 } from '../dto/law-advisor.constants.js';
 import {
   EmbeddingProviderName,
+  LawAdvisorMessageRole,
   LawCode,
   LawDocumentKey,
   LlmProvider,
@@ -25,6 +26,7 @@ import type { EmbeddingProvider } from '../providers/embedding.provider.js';
 import type { LlmChatProvider } from '../providers/llm-chat.provider.js';
 import type { LawChunkRepository } from '../repositories/law-chunk.repository.js';
 import type { LawDocumentRepository } from '../repositories/law-document.repository.js';
+import type { LawAdvisorSessionsService } from './law-advisor-sessions.service.js';
 import {
   extractArticleRefs,
   extractQuestionYears,
@@ -115,6 +117,8 @@ describe('LawAdvisorService', () => {
   let embedText: ReturnType<typeof vi.fn>;
   let listAllDocs: ReturnType<typeof vi.fn>;
   let hybridSearch: ReturnType<typeof vi.fn>;
+  let loadHistoryForSession: ReturnType<typeof vi.fn>;
+  let recordExchange: ReturnType<typeof vi.fn>;
   let service: LawAdvisorService;
 
   beforeEach(() => {
@@ -183,12 +187,20 @@ describe('LawAdvisorService', () => {
       hybridSearch,
     } as unknown as LawChunkRepository;
 
+    loadHistoryForSession = vi.fn().mockResolvedValue([]);
+    recordExchange = vi.fn().mockResolvedValue(77);
+    const lawAdvisorSessionsService = {
+      loadHistoryForSession,
+      recordExchange,
+    } as unknown as LawAdvisorSessionsService;
+
     service = new LawAdvisorService(
       configService,
       llmChatProvider,
       embeddingProvider,
       lawDocumentRepository,
       lawChunkRepository,
+      lawAdvisorSessionsService,
     );
   });
 
@@ -513,5 +525,68 @@ describe('LawAdvisorService', () => {
     expect(chunks).toEqual([LAW_ADVISOR_NO_MATCH_ANSWER]);
     expect(result.answer).toBe(LAW_ADVISOR_NO_MATCH_ANSWER);
     expect(result.usage).toEqual({ inputTokens: 0, outputTokens: 0 });
+    expect(result.sessionId).toBe(77);
+  });
+
+  it('loads prior session history, enriches follow-up retrieval and LLM turns, persists exchange, and skips saving if client aborted', async () => {
+    const priorHistory = [
+      {
+        role: LawAdvisorMessageRole.User,
+        content: 'Care este plafonul micro conform art. 52?',
+      },
+      {
+        role: LawAdvisorMessageRole.Advisor,
+        content: 'Plafonul este 100.000 euro.',
+      },
+    ];
+    loadHistoryForSession.mockResolvedValueOnce(priorHistory);
+    recordExchange.mockResolvedValueOnce(14);
+
+    const prepared = await service.prepareAsk(7, {
+      question: 'Dar pentru consultanță și management?',
+      sessionId: 14,
+    });
+
+    expect(loadHistoryForSession).toHaveBeenCalledWith(7, 14);
+    expect(embedText).toHaveBeenCalledWith(
+      'Care este plafonul micro conform art. 52?\nDar pentru consultanță și management?',
+      7,
+    );
+    expect(hybridSearch).toHaveBeenCalledWith(
+      expect.any(Array),
+      'Dar pentru consultanță și management?',
+      ['Art. 52'],
+      8,
+      [],
+    );
+
+    const result = await service.streamPreparedAsk(7, prepared, {
+      onChunk: () => undefined,
+    });
+
+    expect(streamAnswer).toHaveBeenCalledWith(
+      expect.objectContaining({
+        history: priorHistory,
+        accountantId: 7,
+      }),
+    );
+    expect(recordExchange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        accountantId: 7,
+        sessionId: 14,
+        question: 'Dar pentru consultanță și management?',
+      }),
+    );
+    expect(result.sessionId).toBe(14);
+
+    // Aborted stream skips persistence
+    recordExchange.mockClear();
+    const abortedController = new AbortController();
+    abortedController.abort();
+    await service.streamPreparedAsk(7, prepared, {
+      signal: abortedController.signal,
+      onChunk: () => undefined,
+    });
+    expect(recordExchange).not.toHaveBeenCalled();
   });
 });
