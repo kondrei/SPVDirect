@@ -140,7 +140,7 @@ export function AnuskaChatWidget({
     if (container) {
       container.scrollTop = container.scrollHeight;
     }
-  }, [open]);
+  }, [open, messages.length]);
 
   useEffect(() => {
     if (!open) return;
