@@ -204,7 +204,7 @@ export class InvoiceDeliveryService {
     invoice: Invoice,
     to: string,
     pdf: Buffer,
-    xml?: Buffer | undefined,
+    xml?: Buffer,
   ): Promise<void> {
     await this.invoiceMailer.send(invoice, to, pdf, xml);
     const emailedAt = new Date();

@@ -205,8 +205,11 @@ describe('Anuska legal advisor chat widget', () => {
     await user.click(launcher);
 
     const dialog = screen.getByRole('complementary', { name: 'Anuska' });
-    expect(dialog).toHaveTextContent(
+    const disclaimer = screen.getByText(
       'Răspunsurile au caracter informativ și nu înlocuiesc consultanța juridică sau fiscală oficială.',
+    );
+    expect(dialog.querySelector('.anuska-messages')).toContainElement(
+      disclaimer,
     );
     expect(screen.getByLabelText('Număr de caractere')).toHaveTextContent(
       '0 / 200',

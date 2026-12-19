@@ -164,7 +164,7 @@ export const LAW_ADVISOR_STREAM_TIMEOUT_MS = 60_000;
 export const LAW_ADVISOR_DISCLAIMER_TEXT =
   'Răspunsurile au caracter informativ și nu înlocuiesc consultanța juridică sau fiscală oficială.';
 export const LAW_ADVISOR_TOPIC_TIP_TEXT =
-  'Sfat: Deschide o conversație nouă de fiecare dată când schimbi subiectul. Astfel, Anuska oferă răspunsuri mai precise (fără să amestece subiectele) și consumă mai puțini tokeni.';
+  'Sfat: Deschide o conversație nouă de fiecare dată când schimbi subiectul. Astfel, vei obține răspunsuri mai precise (fără să amestece subiectele). De asemenea, nu introduce date confidentiale în această conversație, deoarece acestea nu sunt stocate în mod securizat.';
 export const LAW_ADVISOR_RATE_LIMIT_MESSAGE =
   'Ați trimis prea multe întrebări într-un timp scurt. Așteptați un minut și reîncercați.';
 export const LAW_ADVISOR_TIMEOUT_MESSAGE =

@@ -338,6 +338,8 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
   background: var(--surface-raised);
   border-left: 1px solid var(--line);
   box-shadow: var(--shadow-2);
+  height: 100dvh; 
+  overflow: hidden;
 }
 .anuska-head {
   display: flex;
@@ -351,8 +353,9 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
 .anuska-head-identity { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .anuska-title { font-size: 16px; line-height: 22px; font-weight: 600; margin: 0; }
 .anuska-disclaimer-bar {
-  padding: var(--space-2) var(--space-4);
-  background: var(--surface-sunken);
+  flex: none;
+  padding-bottom: var(--space-3);
+  margin-bottom: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
 .anuska-session-bar {
@@ -407,6 +410,7 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
   background: var(--surface);
   display: flex;
   flex-direction: column;
+  overscroll-behavior: contain;
 }
 .anuska-welcome {
   margin: auto 0;
@@ -508,3 +512,42 @@ body:not(.recaptcha-on) .grecaptcha-badge { visibility: hidden; }
 }
 
 
+@media (hover: hover) and (pointer: fine) {
+  .anuska-icon-btn:hover {
+    background: var(--surface-hover);
+  }
+}
+
+.anuska-launcher {
+  animation: anuska-shadow-pulse 3.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  will-change: box-shadow;
+}
+
+.anuska-launcher:hover,
+.anuska-launcher:focus-visible {
+  animation: none;
+  background: var(--brand-soft);
+  border-color: var(--brand-strong);
+}
+
+@keyframes anuska-shadow-pulse {
+  0%, 100% {
+    box-shadow:
+      var(--shadow-2),
+      0 0 0 0 color-mix(in srgb, var(--brand) 26%, transparent),
+      0 10px 24px -6px color-mix(in srgb, var(--ink) 16%, transparent);
+  }
+  50% {
+    box-shadow:
+      var(--shadow-2),
+      0 0 0 10px color-mix(in srgb, var(--brand) 0%, transparent),
+      0 16px 32px -4px color-mix(in srgb, var(--brand) 28%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anuska-launcher {
+    animation: none;
+    will-change: auto;
+  }
+}
