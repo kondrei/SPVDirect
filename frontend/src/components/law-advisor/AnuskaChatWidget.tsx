@@ -441,15 +441,15 @@ export function AnuskaChatWidget({
             onDeleteSession={handleDeleteSession}
           />
 
-          <div className="anuska-disclaimer-bar">
-            <p className="small muted">{LAW_ADVISOR_DISCLAIMER_TEXT}</p>
-          </div>
-
           <div
             ref={scrollContainerRef}
             className="anuska-messages"
             aria-live="polite"
           >
+            <div className="anuska-disclaimer-bar">
+              <p className="small muted">{LAW_ADVISOR_DISCLAIMER_TEXT}</p>
+            </div>
+
             <Alert tone="info" className="anuska-tip">
               {LAW_ADVISOR_TOPIC_TIP_TEXT}
             </Alert>

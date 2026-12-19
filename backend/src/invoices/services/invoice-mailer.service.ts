@@ -20,7 +20,7 @@ export class InvoiceMailer {
 
   constructor(private readonly mailService: MailService) {}
 
-  async send(invoice: Invoice, to: string, pdf: Buffer, xml?: Buffer | undefined): Promise<void> {
+  async send(invoice: Invoice, to: string, pdf: Buffer, xml?: Buffer): Promise<void> {
     try {
       await this.mailService.send(this.message(invoice, to, pdf, xml), {
         kind: MailKind.Invoice,
@@ -35,7 +35,7 @@ export class InvoiceMailer {
     }
   }
 
-  message(invoice: Invoice, to: string, pdf: Buffer, xml?: Buffer | undefined): MailMessage {
+  message(invoice: Invoice, to: string, pdf: Buffer, xml?: Buffer): MailMessage {
     const number = invoiceNumber(invoice.series, invoice.number);
     const storno = stornoReference(invoice) !== null;
     const what = storno ? 'factura de stornare' : 'factura';
