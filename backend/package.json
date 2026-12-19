@@ -50,7 +50,7 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "fast-xml-parser": "^5.11.2",
     "fflate": "^0.8.3",
-    "helmet": "^8.3.0",
+    "helmet": "^9.0.0",
     "joi": "^18.2.9",
     "nest-winston": "^2.0.0",
     "nodemailer": "^10.0.12",
