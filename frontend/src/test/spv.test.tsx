@@ -129,7 +129,7 @@ describe('Mesaje SPV', () => {
     );
   });
 
-  it('imports the list pasted from ANAF and reports what was new', async () => {
+  it('auto-imports the list pasted from ANAF and reports what was new', async () => {
     let sent: Promise<string> | undefined;
     const { calls } = renderApp('/accountants/1/spv', {
       ...base,
@@ -155,7 +155,6 @@ describe('Mesaje SPV', () => {
       await screen.findByLabelText('Lista de mesaje de la ANAF'),
     );
     await user.paste(pasted);
-    await user.click(screen.getByRole('button', { name: 'Importă mesajele' }));
 
     expect(
       await screen.findByText(/2 mesaje în listă, 1 noi, 1 existau deja/),
@@ -180,6 +179,60 @@ describe('Mesaje SPV', () => {
     );
   });
 
+  it('shows the document request section before import and archive', async () => {
+    renderApp('/accountants/1/spv', base);
+    const requestHeading = await screen.findByRole('heading', {
+      name: 'Solicită informații sau documente',
+    });
+    const importHeading = screen.getByRole('heading', {
+      name: 'Importă mesaje din ANAF',
+    });
+    const archiveHeading = screen.getByRole('heading', {
+      name: 'Mesaje salvate',
+    });
+    expect(
+      requestHeading.compareDocumentPosition(importHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      importHeading.compareDocumentPosition(archiveHeading) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('auto-imports a JSON file uploaded from disk', async () => {
+    let sent: Promise<string> | undefined;
+    renderApp('/accountants/1/spv', {
+      ...base,
+      'POST /accountants/1/spv/archive/import': (init) => {
+        sent = ((init!.body as FormData).get('file') as Blob).text();
+        return {
+          status: 200,
+          body: {
+            fetched: 1,
+            added: 1,
+            title: 'Lista',
+            certSerial: null,
+            notice: null,
+            rights: 1,
+            unknownCuis: [],
+          },
+        };
+      },
+    });
+    const user = userEvent.setup();
+    const content = '{"titlu":"Lista","mesaje":[{"id":"123"}]}';
+    const file = new File([content], 'lista.json', {
+      type: 'application/json',
+    });
+    await user.upload(
+      await screen.findByLabelText('Fișier cu lista de mesaje'),
+      file,
+    );
+    expect(await screen.findByText(/1 mesaje în listă, 1 noi\./)).toBeInTheDocument();
+    expect(await sent).toBe(content);
+  });
+
   it('shows the ANAF reason when the list has no messages', async () => {
     renderApp('/accountants/1/spv', {
       ...base,
@@ -201,7 +254,6 @@ describe('Mesaje SPV', () => {
       await screen.findByLabelText('Lista de mesaje de la ANAF'),
     );
     await user.paste('{"eroare":"Nu exista mesaje in ultimele 5 zile"}');
-    await user.click(screen.getByRole('button', { name: 'Importă mesajele' }));
     expect(
       await screen.findByText('ANAF: Nu exista mesaje in ultimele 5 zile.'),
     ).toBeInTheDocument();
