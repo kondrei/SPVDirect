@@ -1,4 +1,12 @@
-import { useRef, useState, type ChangeEvent, type ReactNode, type SubmitEvent } from 'react';
+import {
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ClipboardEvent,
+  type DragEvent,
+  type ReactNode,
+  type SubmitEvent,
+} from 'react';
 import { useConnections } from '../api/hooks/connections';
 import {
   useCreateSpvRequest,
@@ -149,6 +157,7 @@ function ImportCard() {
   const [zile, setZile] = useState(String(MAX_SPV_DAYS));
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const importer = useImportSpvMessages();
 
@@ -156,26 +165,63 @@ function ImportCard() {
   const validDays = Number.isInteger(days) && days >= 1 && days <= MAX_SPV_DAYS;
   const anafUrl = `${ANAF_SPV_WEB_URL}/listaMesaje?zile=${validDays ? days : MAX_SPV_DAYS}`;
 
-  const loadFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > MAX_SPV_IMPORT_BYTES) {
-      setError('Fișierul poate avea cel mult 5 MB.');
-      return;
-    }
-    setError(null);
-    setText(await file.text());
-  };
-
-  const submit = (e: SubmitEvent) => {
-    e.preventDefault();
-    if (!text.trim()) {
+  const runImport = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) {
       setError('Lipiți textul copiat de la ANAF sau încărcați fișierul salvat.');
       return;
     }
     setError(null);
-    importer.mutate(text.trim(), { onSuccess: () => setText('') });
+    importer.mutate(trimmed, { onSuccess: () => setText('') });
+  };
+
+  const importFile = async (file: File) => {
+    if (file.size > MAX_SPV_IMPORT_BYTES) {
+      setError('Fișierul poate avea cel mult 5 MB.');
+      return;
+    }
+    const content = await file.text();
+    setText(content);
+    runImport(content);
+  };
+
+  const loadFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    await importFile(file);
+  };
+
+  const handlePaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    const trimmed = pasted.trim();
+    if (!trimmed.startsWith('{')) return;
+    e.preventDefault();
+    setText(pasted);
+    runImport(trimmed);
+  };
+
+  const handleDragOver = (e: DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault();
+    if (!dragging) setDragging(true);
+  };
+
+  const handleDragLeave = (e: DragEvent<HTMLTextAreaElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+      setDragging(false);
+    }
+  };
+
+  const handleDrop = (e: DragEvent<HTMLTextAreaElement>) => {
+    e.preventDefault();
+    setDragging(false);
+    const file = e.dataTransfer.files?.[0];
+    if (file) void importFile(file);
+  };
+
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    runImport(text);
   };
 
   return (
@@ -192,8 +238,9 @@ function ImportCard() {
             are drepturi.
           </li>
           <li>
-            Copiați tot textul afișat (Ctrl+A, Ctrl+C) și lipiți-l mai jos, sau
-            salvați pagina și încărcați fișierul.
+            Copiați tot textul afișat (Ctrl+A, Ctrl+C) și lipiți-l mai jos —
+            importul pornește automat. Puteți și să trageți fișierul JSON aici
+            sau să îl încărcați.
           </li>
           <li>
             În „Mesaje salvate”, „Deschide la ANAF” descarcă PDF-ul fiecărui
@@ -222,11 +269,17 @@ function ImportCard() {
         </div>
         <TextAreaField
           label="Lista de mesaje de la ANAF"
+          className={dragging ? 'spv-dropzone-active' : undefined}
           mono
           rows={6}
           placeholder='{"titlu":"Lista Mesaje disponibile din ultimele 60 zile","mesaje":[…]}'
+          hint="Lipirea JSON-ului sau încărcarea fișierului pornește importul automat."
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={handlePaste}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
         />
         <input
           ref={fileInput}
@@ -688,8 +741,6 @@ export function SpvPage() {
             trimite cereri. Mesajele deja salvate rămân disponibile.
           </Alert>
         ) : null}
-        <ImportCard />
-        <ArchiveCard />
         {connection ? (
           <RequestCard
             connectionId={connection.id}
@@ -697,6 +748,8 @@ export function SpvPage() {
             onSelect={setChosen}
           />
         ) : null}
+        <ImportCard />
+        <ArchiveCard />
       </div>
     </>
   );
